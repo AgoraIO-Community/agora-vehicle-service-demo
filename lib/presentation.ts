@@ -59,7 +59,7 @@ export const presentation: ScenarioPresentation = {
         "path": "lib/presentation.ts"
       }
     ],
-    "createCommand": "cd agora-vehicle-service-demo",
+    "createCommand": "npx agora-vehicle-service-demo@latest my-app\ncd my-app",
     "testRequest": "My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning?"
   }
 };

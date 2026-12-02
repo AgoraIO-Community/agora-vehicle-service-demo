@@ -13,6 +13,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import type { ScenarioPresentation } from '@/lib/presentation';
 
+const CONFIGURE_COMMAND = `if [ ! -f .env.local ]; then
+  cp env.local.example .env.local
+fi`;
+
 function CopyText({ text, label }: { text: string; label: string }) {
   const [result, setResult] = useState('');
   return (
@@ -89,17 +93,17 @@ export function DeveloperGuide({
               conversation and UI for your product. Requires Node.js 24,
               pnpm 9.15.9, and an Agora project with Conversational AI enabled.
             </p>
-            <h3>1. Open the app folder</h3>
+            <h3>1. Create the app</h3>
             <CopyText text={d.createCommand} label="Copy create commands" />
-            <pre tabIndex={0}><code>{d.createCommand}</code></pre>
+            <pre className="demo-integration-prompt" tabIndex={0}><code>{d.createCommand}</code></pre>
             <h3>2. Configure credentials</h3>
             <p>
-              Copy <code>env.local.example</code> to <code>.env.local</code> and
+              Create <code>.env.local</code> from <code>env.local.example</code> if needed, then
               enter your Agora project credentials. Keep the App Certificate
               server-side.
             </p>
-            <CopyText text="cp env.local.example .env.local" label="Copy configuration command" />
-            <pre tabIndex={0}><code>cp env.local.example .env.local</code></pre>
+            <CopyText text={CONFIGURE_COMMAND} label="Copy configuration command" />
+            <pre className="demo-integration-prompt" tabIndex={0}><code>{CONFIGURE_COMMAND}</code></pre>
             <p>Set these values in <code>.env.local</code>:</p>
             <pre tabIndex={0}><code>{`NEXT_PUBLIC_AGORA_APP_ID=your_app_id
 NEXT_AGORA_APP_CERTIFICATE=your_app_certificate`}</code></pre>
