@@ -24,6 +24,7 @@ Describe a vehicle issue and prepare a service visit request. This browser demo 
 - Describe a vehicle symptom and share the model and year.
 - Discuss a preferred drop-off time and whether you will wait at the shop.
 - Revise the visit details and hear a spoken service request draft.
+- **Feedback:** after a call, tell us how it went and what you want to build. If the demo is not your use case, choose **Don't see your use case?** under the start button. For a self-hosted demo, configure delivery in `lib/submit-feedback.ts` to collect responses.
 
 ## Tech Stack
 
