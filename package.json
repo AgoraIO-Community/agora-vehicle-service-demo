@@ -1,6 +1,6 @@
 {
   "name": "agora-vehicle-service-demo",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Describe a vehicle issue and prepare a service visit request.",
   "private": true,
   "engines": {
