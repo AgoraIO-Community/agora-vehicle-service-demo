@@ -4,11 +4,11 @@
 
 Describe a vehicle issue and prepare a service visit request. This browser demo uses Agora Conversational AI and fictional reference material. Its output is a spoken draft for the current conversation.
 
-**[Try the live demo →](https://agora-vehicle-service-demo.vercel.app/)**
+**[Try the live demo →](https://agora-vehicle-service-demo.vercel.app/?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_live_demo_v1)**
 
 ![Auto Service Advisor recipe cover](docs/recipe-cover.webp)
 
-**[Explore more voice AI demos on Agora Recipes →](https://recipes.agora.io/)**
+**[Explore more voice AI demos on Agora Recipes →](https://recipes.agora.io/topics/popular-use-cases?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_topics_v1#recipes)**
 
 [![Agora](https://img.shields.io/badge/Voice_AI-Agora-099DFD)](https://www.agora.io/en/products/conversational-ai-engine/)
 [![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](https://nextjs.org/docs)

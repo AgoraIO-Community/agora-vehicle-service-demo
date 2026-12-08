@@ -6,11 +6,11 @@
 
 描述车辆异常、选择到店时间和等候方式，然后听取维保请求草稿。本演示使用虚构资料，对话结果以口头草稿为准。
 
-**[在线试用 →](https://agora-vehicle-service-demo.vercel.app/)**
+**[在线试用 →](https://agora-vehicle-service-demo.vercel.app/?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_live_demo_v1)**
 
 ![Auto Service Advisor recipe cover](docs/recipe-cover.webp)
 
-**[Explore more voice AI demos on Agora Recipes →](https://recipes.agora.io/)**
+**[Explore more voice AI demos on Agora Recipes →](https://recipes.agora.io/topics/popular-use-cases?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_topics_v1#recipes)**
 
 [![Agora](https://img.shields.io/badge/Voice_AI-Agora-099DFD)](https://www.agora.io/en/products/conversational-ai-engine/)
 [![Next.js](https://img.shields.io/badge/Next.js-black?logo=nextdotjs&logoColor=white)](https://nextjs.org/docs)
