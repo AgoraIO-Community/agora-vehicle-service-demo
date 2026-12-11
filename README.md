@@ -170,3 +170,7 @@ This scenario draws on the [LiveKit homepage examples](https://github.com/liveki
 - **[Recipes](https://recipes.agora.io/):** Explore more Agora demos and integrations.
 - **[Docs](https://docs.agora.io/en/ai):** Learn how to build and extend voice agents.
 - **[Console](https://console.agora.io/):** Create projects and manage credentials and usage.
+
+## Proposed next-version features
+
+See [Auto Service requirements](docs/AUTO-SERVICE-REQUIREMENTS.md) for the proposed vehicle intake, vehicle-specific cited guidance, small shop service catalog and Cal.com booking flow. These are implementation requirements; the current conversation-only application has not implemented them.
