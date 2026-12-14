@@ -26,3 +26,4 @@ tests
 *.log
 *.tsbuildinfo
 .DS_Store
+.cache

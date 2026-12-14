@@ -1,8 +1,7 @@
 'use client';
 
-import { ConversationPanel } from './agent-ui/conversation-panel';
+import { useLayoutEffect, useRef } from 'react';
 import type { VoiceState } from './status';
-import { getScenarioPresentation } from '@/lib/presentation';
 
 type TranscriptMessage = {
   turn_id?: string | number;
@@ -25,24 +24,22 @@ export function QuickstartTranscriptPanel({
   state = 'ready',
   hidden,
 }: Props) {
-  const messages = currentInProgressMessage
-    ? [...messageList, currentInProgressMessage]
-    : messageList;
+  const current = currentInProgressMessage ?? messageList.at(-1);
+  const caption = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (caption.current) caption.current.scrollTop = caption.current.scrollHeight;
+  }, [current?.text, hidden]);
   return (
-    <ConversationPanel
+    <section
+      ref={caption}
       id="scenario-transcript"
-      name={getScenarioPresentation().name}
-      pending={!!currentInProgressMessage}
-      voiceState={state}
       hidden={hidden}
-      className="demo-conversation"
-      messages={messages.map((message) => ({
-        id: `${message.uid}-${message.turn_id ?? message.createdAt ?? 'current'}`,
-        role: String(message.uid) === agentUID ? 'agent' : 'user',
-        text: message.text?.trim() || '…',
-        createdAt: message.createdAt,
-        streaming: message === currentInProgressMessage,
-      }))}
-    />
+      className="service-caption"
+      aria-live="polite"
+      data-voice-state={state}
+    >
+      {current && <strong>{String(current.uid) === agentUID ? 'Service advisor' : 'You'}</strong>}
+      <p>{current?.text || 'Waiting for speech…'}</p>
+    </section>
   );
 }

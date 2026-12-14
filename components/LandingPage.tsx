@@ -4,6 +4,9 @@ import { type ReactNode } from 'react';
 import { EMPTY_INSPECTION, type InspectionSnapshot } from '@/lib/inspection';
 import type { AgentSignalSnapshot } from '@/lib/agent-signal';
 import { FeedbackDrawer, PostCallFeedback } from './DemoFeedback';
+import { ServicePanel } from './ServicePanel';
+import { serviceRequest, StartLimited } from '@/lib/service-client';
+import type { BrowserSession } from '@/types/service';
 import { ScenarioIdentity } from './ScenarioIdentity';
 import { Dialog } from './ui/dialog';
 import { ScenarioFaq } from './ScenarioFaq';
@@ -99,10 +102,23 @@ export default function LandingPage() {
     import('agora-rtm').catch(() => {});
   }, []);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | StartLimited | null>(null);
   const [agoraData, setAgoraData] = useState<AgoraTokenData | null>(null);
   const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
   const [agentJoinError, setAgentJoinError] = useState(false);
+
+  const [service, setService] = useState<BrowserSession>();
+  const openService = async () => {
+    setIsLoading(true);
+    setError(null);
+    try { setService((await serviceRequest({ action: 'start' })).session); }
+    catch (err) { setError(err instanceof StartLimited ? err : 'Could not open the service desk. Please try again.'); }
+    finally { setIsLoading(false); }
+  };
+  const closeService = useCallback(() => {
+    if (service) void serviceRequest({ action: 'end' }, service).catch(() => {});
+    setService(undefined);
+  }, [service]);
 
   const handleStartConversation = async () => {
     if (isLoading || showConversation) return;
@@ -129,44 +145,55 @@ export default function LandingPage() {
       // 2. Run agent invite and RTM setup in parallel — both only need the token response.
       //    RTM must be ready before ConversationComponent mounts so AgoraVoiceAI
       //    can subscribe immediately. Agent invite is non-fatal.
-      const [agentData, rtm] = await Promise.all([
-        // 2a. Start the AI agent
-        fetch('/api/invite-agent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            requester_id: responseData.uid,
-            channel_name: responseData.channel,
-          } as ClientStartRequest),
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              setAgentJoinError(true);
-              return null;
-            }
-            return res.json() as Promise<AgentResponse>;
-          })
-          .catch((err) => {
-            console.error('Failed to start conversation with agent:', err);
+      const invite = fetch('/api/invite-agent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requester_id: responseData.uid,
+          channel_name: responseData.channel,
+        } as ClientStartRequest),
+      })
+        .then(async (res) => {
+          if (res.status === 429) return new StartLimited(res);
+          if (!res.ok) {
             setAgentJoinError(true);
             return null;
-          }),
+          }
+          return res.json() as Promise<AgentResponse>;
+        })
+        .catch(() => {
+          setAgentJoinError(true);
+          return null;
+        });
 
-        // 2b. Set up RTM (dynamically imported to keep it client-only)
-        (async () => {
-          const { default: AgoraRTM } = await import('agora-rtm');
-          const rtm: RTMClient = new AgoraRTM.RTM(
-            process.env.NEXT_PUBLIC_AGORA_APP_ID!,
-            responseData.uid,
-          );
-          await rtm.login({ token: responseData.token });
+      const connecting = (async () => {
+        const { default: AgoraRTM } = await import('agora-rtm');
+        const rtm: RTMClient = new AgoraRTM.RTM(
+          process.env.NEXT_PUBLIC_AGORA_APP_ID!,
+          responseData.uid,
+        );
+        await rtm.login({ token: responseData.token });
+        try {
           await rtm.subscribe(responseData.channel);
-          // console.log('RTM ready, channel:', responseData.channel);
           return rtm;
-        })(),
-      ]);
+        } catch (error) {
+          await rtm.logout().catch(() => {});
+          throw error;
+        }
+      })().catch(() => null);
+
+      const agentData = await invite;
+      if (agentData instanceof StartLimited) {
+        // Return immediately on rejection. A late RTM login still needs cleanup.
+        void connecting.then(client => client?.logout()).catch(() => {});
+        setError(agentData);
+        return;
+      }
+      const rtm = await connecting;
+      if (!rtm) throw Error('RTM connection unavailable');
 
       // 3. All dependencies ready — store state and show conversation
+      setService(agentData?.service);
       setRtmClient(rtm);
       setAgoraData({ ...responseData, agentId: agentData?.agent_id, startedAt: Date.now() });
       setShowConversation(true);
@@ -234,6 +261,7 @@ export default function LandingPage() {
       await rtmClient
         ?.logout()
         .catch((err) => console.error('RTM logout error:', err));
+      closeService();
       setRtmClient(null);
       setAgoraData(null);
       setShowConversation(false);
@@ -251,7 +279,7 @@ export default function LandingPage() {
       stopInFlight.current = false;
       setEnding(false);
     }
-  }, [agoraData, rtmClient, endSession]);
+  }, [agoraData, rtmClient, endSession, closeService]);
 
   useEffect(() => {
     if (!showConversation || agoraData?.startedAt == null) return;
@@ -278,18 +306,26 @@ export default function LandingPage() {
     };
   }, [showConversation, agoraData, handleEndConversation]);
 
+  const lastMessage = ui.inspection.messages.at(-1);
+  const finishedMessage = lastMessage && !lastMessage.streaming ? lastMessage.id : undefined;
   return (
-    <ScenarioShell ui={ui} active={showConversation} loading={isLoading} error={error} disabled={false} onStart={handleStartConversation} endedByTimeout={endedByTimeout}
+    <ScenarioShell ui={ui} active={showConversation || !!service} onBrowse={openService} loading={isLoading} error={error} disabled={false} onStart={handleStartConversation} endedByTimeout={endedByTimeout}
       onBuild={openBuild} buildOpen={buildOpen} onBuildOpenChange={setBuildOpen} onCloseBuildAutoFocus={restoreBuildFocus}
     >
       {agentJoinError && <p role="alert">The assistant could not connect. End this session and try again.</p>}
-      {error && <p className="demo-workspace-fallback" role="alert">{error}</p>}
+      {typeof error === 'string' && <p className="demo-workspace-fallback" role="alert">{error}</p>}
       {showConversation && agoraData && rtmClient && <Suspense fallback={<LoadingSkeleton />}><ErrorBoundary><AgoraProvider>
         <ConversationComponent agoraData={agoraData} rtmClient={rtmClient} onTokenWillExpire={handleTokenWillExpire} onEndConversation={handleEndConversation}
           onBuild={openBuild}
           onActivityChange={ui.setActivity} onInspectionChange={ui.setInspection} ending={ending} sessionTimeRemaining={sessionTimeRemaining}
           startupError={agentJoinError ? "The assistant could not connect. End this session and try again." : undefined} />
       </AgoraProvider></ErrorBoundary></Suspense>}
+      {service && <ServicePanel
+        key={service.id} session={service} rtm={rtmClient} channel={agoraData?.channel}
+        activity={ui.activity.state} finishedMessage={finishedMessage}
+        finishedTurn={ui.inspection.turns.at(-1)?.turnId}
+        onClose={showConversation ? undefined : closeService}
+      />}
     </ScenarioShell>
   );
 }
@@ -313,11 +349,12 @@ function useScenarioUi() {
 
 type ScenarioUi = ReturnType<typeof useScenarioUi>;
 
-function ScenarioShell({ ui, active, loading, error, disabled = false, onStart, onBuild, buildOpen, onBuildOpenChange, onCloseBuildAutoFocus, children, business, endedByTimeout = false }: {
+function ScenarioShell({ ui, onBrowse, active, loading, error, disabled = false, onStart, onBuild, buildOpen, onBuildOpenChange, onCloseBuildAutoFocus, children, business, endedByTimeout = false }: {
   ui: ScenarioUi;
+  onBrowse: () => void;
   active: boolean;
   loading: boolean;
-  error: string | null;
+  error: string | StartLimited | null;
   disabled?: boolean;
   onStart: () => void;
   onBuild: React.MouseEventHandler<HTMLButtonElement>;
@@ -331,10 +368,11 @@ function ScenarioShell({ ui, active, loading, error, disabled = false, onStart, 
   const scenario = getScenarioPresentation();
   const [feedbackPlacement, setFeedbackPlacement] = useState<'pre_call' | 'header' | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
-  const activity: AgentSignalSnapshot = !active && error
+  const limited = error instanceof StartLimited;
+  const activity: AgentSignalSnapshot = limited ? { state: 'idle', micEnabled: false } : !active && error
     ? { state: 'error', micEnabled: false }
     : loading ? { state: 'connecting', micEnabled: false } : ui.activity;
-  const inspection: InspectionSnapshot = !active && error
+  const inspection: InspectionSnapshot = limited ? EMPTY_INSPECTION : !active && error
     ? { ...ui.inspection, lifecycle: 'error', agentState: 'error', events: [...ui.inspection.events, { id: 'session-error', time: ui.inspection.startedAt ?? 0, kind: 'error', label: 'Session needs attention', detail: error }] }
     : ui.inspection;
   return (
@@ -371,7 +409,7 @@ function ScenarioShell({ ui, active, loading, error, disabled = false, onStart, 
             <PostCallFeedback />
           </section>
         ) : (
-          <QuickstartPreCallCard scenario={scenario} isLoading={loading} disabled={disabled} error={error} onStart={onStart} onBuild={onBuild} onRequestUseCase={() => setFeedbackPlacement('pre_call')} />
+          <QuickstartPreCallCard onBrowse={onBrowse} scenario={scenario} isLoading={loading} disabled={disabled} error={limited ? error.message : error} onStart={onStart} onBuild={onBuild} onRequestUseCase={() => setFeedbackPlacement('pre_call')} />
         )}
       </ConversationWorkspace>
       {business ? <section className="demo-business" aria-label={`${scenario.name} details`}>{business}</section> : null}

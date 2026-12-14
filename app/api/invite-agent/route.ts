@@ -1,3 +1,4 @@
+import { limitSessionStart } from '@/lib/session-limits';
 import { NextRequest, NextResponse } from 'next/server';
 import {
   AgoraClient,
@@ -12,6 +13,8 @@ import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { DEFAULT_AGENT_UID, TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
 import { getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
+import { needsSharedStore } from '@/lib/service-store';
+import { createCall, closeCall } from '@/lib/service-session';
 import { getScenarioTools } from '@/lib/agent-tools';
 
 // agentUid identifies the AI in the RTC channel and shares its default with the client.
@@ -24,6 +27,7 @@ function requireEnv(name: string): string {
 }
 
 export async function POST(request: NextRequest) {
+  let call: Awaited<ReturnType<typeof createCall>> | undefined;
   try {
     // --- 1. Parse request ---
 
@@ -42,12 +46,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const blocked = await limitSessionStart(request);
+    if (blocked) return blocked;
+
     // --- 2. Build and start the agent ---
 
     // AgoraClient authenticates API calls to the Agora Conversational AI service.
     // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
     const scenario = getScenarioConfig();
-    const scenarioTools = getScenarioTools();
+    if (!needsSharedStore()) {
+      call = await createCall(channel_name, !!process.env.AGENT_TOOL_SERVER_URL?.trim());
+    }
+    const scenarioTools = getScenarioTools(call?.voiceToken);
     // The explicit builder avoids the SDK 2.14 / agora-token 2.0.7
     // positional-argument mismatch that otherwise creates a one-second token.
     const token = ConvoAITokenBuilder.buildToken(
@@ -65,7 +75,7 @@ export async function POST(request: NextRequest) {
     // Omit vendor API keys for supported models — AgentKit infers reseller presets on start (see Agora Console / billing).
     const agent = new Agent({
       client,
-      instructions: getScenarioPrompt(scenario.id),
+      instructions: getScenarioPrompt(scenario.id, scenarioTools.length > 0),
       greeting: scenario.greeting,
       failureMessage: 'Please wait a moment.',
       maxHistory: 50,
@@ -89,8 +99,7 @@ export async function POST(request: NextRequest) {
         },
       },
       // RTM is required for transcript events in the browser client.
-      // This first version never enables business tools.
-      advancedFeatures: { enable_rtm: true, enable_tools: false },
+      advancedFeatures: { enable_rtm: true, enable_tools: scenarioTools.length > 0 },
       // Required for browser RTM events:
       // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
       // - enable_error_message emits AGENT_ERROR payloads
@@ -170,19 +179,13 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       agent_id: agentId,
+      service: call?.browser,
       create_ts: Math.floor(Date.now() / 1000),
       state: 'RUNNING',
     } as AgentResponse);
-  } catch (error) {
-    console.error('Error starting conversation:', error);
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Failed to start conversation',
-      },
-      { status: 500 },
-    );
+  } catch {
+    if (call) await closeCall(call).catch(() => {});
+    // SDK errors can contain the tool bearer. Keep the response and logs generic.
+    return NextResponse.json({ error: 'Failed to start conversation' }, { status: 500 });
   }
 }

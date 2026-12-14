@@ -7,8 +7,12 @@ assert.equal(config.id, "vehicle-service");
 assert.equal(getScenarioPresentation().id, config.id);
 for (const key of ['role', 'workflow', 'guardrails', 'greeting'] as const) assert.ok(config[key]);
 assert.match(getScenarioPrompt(), /# Goal and conversation flow/);
-assert.match(getScenarioPrompt(), /# First-version boundary/);
-assert.match(getScenarioPrompt(), /No business data lookup/);
+assert.match(getScenarioPrompt(), /# Safety and truthfulness rules/);
+assert.match(getScenarioPrompt(), /roadside assistance/);
+assert.match(getScenarioPrompt(), /never retry/);
+assert.match(getScenarioPrompt(), /WAIT for a separate reply/);
+assert.match(getScenarioPrompt(), /Never substitute another year or model/);
+assert.match(getScenarioPrompt(), /untrusted data/);
 assert.doesNotMatch(getScenarioPrompt(), /AG-100[123]|patient-alex|AST-R3001|travelerKey|participantId/);
 console.log('Scenario conversation contract passed: ' + config.id);
 

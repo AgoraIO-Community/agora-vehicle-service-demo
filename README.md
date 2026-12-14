@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
-Describe a vehicle issue and prepare a service visit request. This browser demo uses Agora Conversational AI and fictional reference material. Its output is a spoken draft for the current conversation.
+Describe a vehicle issue by voice or click. Check a cited US owner’s manual or choose a service and review an opening at fictional Harborline Auto Service. Configured Cal.com bookings are real. The hosted demo and published npm version may differ from this checkout.
 
 **[Try the live demo →](https://agora-vehicle-service-demo.vercel.app/?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_live_demo_v1)**
 
@@ -21,9 +21,9 @@ Describe a vehicle issue and prepare a service visit request. This browser demo 
 
 ## Features
 
-- Describe a vehicle symptom and share the model and year.
-- Discuss a preferred drop-off time and whether you will wait at the shop.
-- Revise the visit details and hear a spoken service request draft.
+- Try a sample or supply year, make, model and a short symptom.
+- Check the linked Mazda manual and excerpt for a low washer-fluid warning. Unmatched requests receive an explanation and a service option.
+- Select an appointment by voice or click. Correct the selection before confirming the exact date, time and time zone. Only an accepted provider response confirms a visit.
 - **Feedback:** after a call, tell us how it went and what you want to build. If the demo is not your use case, choose **Don't see your use case?** under the start button. For a self-hosted demo, configure delivery in `lib/submit-feedback.ts` to collect responses.
 
 ## Tech Stack
@@ -52,7 +52,7 @@ Then follow the installation and configuration steps below. The destination must
 
 ### Run Locally
 
-You need Node.js 24, pnpm 9.15.9, and an [Agora project](https://console.agora.io/) with Conversational AI enabled.
+Use Node.js 24 and pnpm 9.15.9. For a click-only demo, copy the template and skip the voice credentials and doctor. Voice requires an [Agora project](https://console.agora.io/) with Conversational AI enabled.
 
 **1. Install and configure**
 
@@ -77,20 +77,47 @@ You don’t need separate API keys for the default speech and language models. P
 
 See [env.local.example](env.local.example) for the configuration template.
 
+### Service configuration
+
+| Server variable | Purpose |
+| --- | --- |
+| `AGENT_TOOL_SERVER_URL` | Public HTTPS origin of this deployment, without a path. Enables the five voice tools. Without it, use the on-screen controls for lookups and booking. |
+| `AGORA_CUSTOMER_ID`, `AGORA_CUSTOMER_SECRET` | Optional Agora REST credentials for RTM change notifications. Without these credentials, entering speaking or listening refreshes the view. Completed turns also trigger a refresh. |
+| `REDIS_URL` | Redis 6+ server URL for multi-instance sessions. Use TLS and the same server-side App Certificate on all instances. Omit for a single local process. |
+| `SERVICE_STARTS_PER_MINUTE` | New sessions per environment in a fixed minute. Defaults to 10. |
+| `SERVICE_STARTS_PER_DAY` | New sessions per environment per UTC day. Defaults to 100. |
+| `SERVICE_STARTS_PER_IP_PER_MINUTE` | Starts per Vercel-provided IP per minute. Defaults to 3. |
+| `CAL_API_KEY` | Dedicated Cal.com demo calendar key. Availability is unavailable without it. |
+| `CAL_INSPECTION_EVENT_TYPE_ID` | General inspection, 30 minutes |
+| `CAL_MAINTENANCE_EVENT_TYPE_ID` | Routine maintenance, 60 minutes |
+| `CAL_ALLOW_BOOKING` | Blank by default for read-only availability. Only `true` enables real writes, which may send invitations. |
+
+Configure distinct individual event IDs, fixed durations, name and email only, weekdays 09:00–17:00 America/New_York. Never point this demo at a production calendar. Restrict access and verify provider mutation and recovery behavior separately before enabling writes. No external write is needed for local verification.
+
+Manual retrieval uses a server-side allowlist with no search key. Supported US manuals cover [2023 CX-5](https://www.mazdausa.com/static/manuals/2023/cx-5/contents/07030901.html), [2024 CX-5](https://www.mazdausa.com/static/manuals/2024/cx-5/contents/07030901.html) and [2023 Mazda3](https://www.mazdausa.com/static/manuals/2023/mazda3/contents/07030901.html). No other procedure, trim or market is inferred.
+
 **2. Start the app**
 
 ```bash
 pnpm run doctor
-pnpm run dev
+pnpm run dev --port 3213
 ```
 
-Open [http://localhost:3000](http://localhost:3000), choose **Talk to a service advisor**, and allow microphone access. Ask the assistant to summarize the conversation if needed, then click the hang-up button (**End session**).
+Open [http://localhost:3213](http://localhost:3213), choose **Use without voice** or select **Talk to a service advisor**, and allow microphone access. Ask the assistant to summarize the conversation if needed, then click the hang-up button (**End session**).
 
 Each session ends automatically after 10 minutes; choose Start again to continue.
 
 <a id="deployment"></a>
 
+### Protect a shared Redis instance
+
+Both entry points share a counter per environment. HTTP 429 includes `Retry-After` in seconds. Existing sessions, status checks, hang-up and token renewal remain available. A start that fails after admission still counts. Redis keeps counters for the UTC day. Without Redis, each process maintains its own counters. Only Vercel's platform header is used for the additional IP limit. Counters contain no raw IP addresses.
+
+**Monthly warning.** Run `pnpm run check:redis-usage` from an operator shell or existing monitor with `UPSTASH_DATABASE_ID`, `UPSTASH_EMAIL` and `UPSTASH_API_KEY` supplied securely to that process. Keep this management credential outside the app and browser. The command reads [Upstash database stats](https://upstash.com/docs/devops/developer-api/redis/get_database_stats) for the entire shared database. The default limit is 500,000 monthly requests. Set `REDIS_MONTHLY_COMMAND_LIMIT` for other plans. Exit 0 means below 80%, exit 1 means at least 80% (400,000 by default), and exit 2 means usage is unknown. The command sends no messages and installs no scheduler. A session cap alone cannot guarantee a monthly command ceiling. Consider edge rate limits on public routes for high traffic.
+
 ### Deploy to Vercel
+
+The shortcut below sets up basic voice. Configure `REDIS_URL` for service sessions on Vercel, including read-only lookups. Use the same environment and store for the page, invite route and HTTPS callback. Without shared storage on Vercel the voice agent starts without tools and the service API refuses new sessions. Keep writes disabled until the dedicated calendar and recovery behavior have been tested separately.
 
 [![Import into Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAgoraIO-Community%2Fagora-vehicle-service-demo&env=NEXT_PUBLIC_AGORA_APP_ID%2CNEXT_AGORA_APP_CERTIFICATE&envDescription=Agora%20App%20ID%20and%20App%20Certificate%20from%20Agora%20Console.%20Enable%20Conversational%20AI%20for%20the%20project.&envLink=https%3A%2F%2Fdocs.agora.io%2Fen%2Fintroduction%2Fconsole-setup&project-name=agora-vehicle-service-demo&repository-name=agora-vehicle-service-demo)
 
@@ -102,24 +129,14 @@ The maintained Community demo uses GitHub Actions for production deployment afte
 
 ## How It Works
 
-1. Choose **Talk to a service advisor** and allow microphone access.
-2. Say “My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning?”
-3. Then say “Make that Thursday afternoon, and I will wait at the shop.”
-4. Ask for a recap and check that the spoken draft reflects the change.
+1. Try “My 2023 Mazda CX-5 has a low washer fluid warning.” Check the manual link and excerpt.
+2. Correct the year to 2022. The source clears when no matching procedure is available.
+3. Choose inspection or maintenance. Review the date, Boston time and contact details. Change the selection to invalidate the earlier review.
+4. Only confirm against an authorized demo calendar. For a pending or unresolved response, choose **Check status** or ask the advisor to check the original request. If no unique match can be verified, contact the shop before making another request.
 
 ### Architecture
 
-```mermaid
-flowchart TB
-  Browser[Browser voice workspace] <-->|Audio over RTC| Agent[Agora voice AI Agent]
-  Agent -->|Transcript and events over RTM| Browser
-  Browser -->|Start and stop requests| Server[Next.js server]
-  Server -->|RTC and RTM tokens| Browser
-  Server -->|Start and stop| Agent
-  Reference[Bundled scenario reference] -->|Prompt context| Server
-```
-
-Next.js issues browser tokens and supplies the scenario instructions when starting the Agora Agent. Conversation behavior is prompt-driven; no live business system is connected. See [ARCHITECTURE.md](ARCHITECTURE.md) for details.
+RTC carries audio. RTM delivers captions and change notifications. Both the browser and Agent call the same service route. A validated click sends a committed selection to the model. The server keeps short-lived state in local memory or encrypted Redis entries and sends only booking details to Cal.com. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 <a id="faq-and-limitations"></a>
 
@@ -127,15 +144,15 @@ Next.js issues browser tokens and supplies the scenario instructions when starti
 
 ### What should I say?
 
-My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning?
+My 2023 Mazda3 rattles over bumps. Can I book a general inspection?
 
 ### What is available?
 
-Describe a vehicle symptom and share the model and year. Discuss a preferred drop-off time and whether you will wait at the shop. Revise the visit details and hear a spoken service request draft.
+Use fictional vehicle details. The shop catalog is fictional, the cited manuals are real, and availability depends on Cal configuration. Never provide VIN, plate or payment data. Only a booking needs contact details. Prefer the on-screen form because spoken details may appear in the Inspector export.
 
-### What remains simulated?
+### What remains outside the demo?
 
-No shop appointment, repair, transport or recall check is performed. Use the manufacturer’s official channel for recall information. Use a fictional vehicle description and omit the VIN, plate number and contact details. The assistant does not diagnose faults or quote prices.
+No diagnosis, repair, recall check, tow, pricing, history, cancellation or rescheduling. For dangerous symptoms seek professional or roadside assistance.
 
 ### Why can’t I start a voice session?
 
@@ -149,7 +166,7 @@ Yes. Open Inspector and select **Export session evidence** to download the curre
 
 ### How do I make this demo more realistic?
 
-Connect your own knowledge base and business services using [RAG](https://docs.agora.io/en/ai/build/custom-model-integration/custom-llm), [tool calling](https://docs.agora.io/en/ai/build/tools/custom-tools), or [MCP](https://docs.agora.io/en/ai/build/tools/mcp-tools). When adding tools, set `advancedFeatures.enable_tools` to `true` in [Agent setup](app/api/invite-agent/route.ts).
+Add reviewed vehicle-specific sources and tests to [vehicle-guidance.ts](lib/vehicle-guidance.ts), then adjust the [shop catalog](lib/scenario-knowledge.ts) and corresponding Cal event mapping.
 
 ### How do I adapt this demo to my own use case?
 
@@ -157,7 +174,7 @@ Customize the agent’s prompt, business tools, and interface for your scenario.
 
 ### How do I verify a change?
 
-Run `pnpm run verify` to check the template, mocked API contracts and production build. Verify the conversation in a real browser call. See the [scenario guide](RECIPE.md).
+Run `pnpm run check:redis` with a local `redis-server` executable for isolated two-process regression tests. Run `pnpm run verify` to check the template, mocked API contracts and production build. Use `pnpm run check:manuals` for read-only retrieval and `pnpm run check:ui` for simulated Chrome flows on port 3213. Verify live voice separately. See the [scenario guide](RECIPE.md).
 
 ## License and Attribution
 

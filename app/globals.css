@@ -948,3 +948,98 @@ button:disabled {
     gap: 4px;
   }
 }
+
+/* The service workspace shares the existing signal and voice dock. */
+html.agent-ui-root .demo-workspace:has(.service-panel) {
+  align-content: start;
+  padding-top: 24px;
+  gap: 32px;
+}
+.demo-workspace:has(.service-panel) .demo-session { height: auto; }
+.demo-workspace:has(.service-panel) .demo-dock-host { margin: 6px 0 18px; padding-top: 8px; }
+.service-caption {
+  width: 100%;
+  max-height: 128px;
+  overflow-y: auto;
+  padding: 10px 16px;
+  background: var(--ui-color-raised);
+  border-radius: 10px;
+}
+.service-caption strong { position: sticky; top: 0; display: block; background: var(--ui-color-raised); }
+.service-caption strong, .service-panel a, .service-panel summary, .service-link,
+.service-panel button:not([data-slot])[aria-pressed=true], .service-panel [role=alert] button {
+  color: var(--ui-color-accent);
+}
+.service-panel {
+  overflow-wrap: anywhere;
+  max-width: 790px;
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--ui-color-line);
+  border-radius: 18px;
+  background: var(--ui-color-surface);
+}
+.service-heading, .service-actions, .service-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.service-heading { justify-content: space-between; }
+.service-panel > .service-heading { color: var(--ui-color-muted); margin-bottom: 16px; }
+.service-panel fieldset { min-width: 0; }
+.service-panel h2, .service-panel h3, .service-panel a { display: flex; align-items: center; gap: 8px; }
+.service-panel h2 { font-size: 20px; line-height: 1.3; font-weight: 600; }
+.service-panel h3 { font-weight: 600; font-size: 16px; }
+.service-panel svg { flex: none; width: 18px; height: 18px; }
+.service-panel p, .service-panel small { display: block; color: var(--ui-color-muted); margin: 5px 0; }
+.service-panel small { font-size: 13px; }
+.service-panel a { text-decoration: underline; margin-top: 10px; }
+.service-panel blockquote { margin-top: 8px; }
+.service-samples, .service-fields, .service-options, .service-contact, .service-actions { margin-top: 16px; }
+.service-samples button, .service-options button, .service-panel input {
+  border: 1px solid var(--ui-color-line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  text-align: left;
+}
+.service-samples button { border-radius: 24px; padding: 8px 13px; font-size: 13px; }
+@media (hover: hover) {
+  .service-options button:hover:enabled, .service-samples button:hover:enabled { background: var(--ui-color-hover); }
+}
+.service-options button[aria-pressed=true] {
+  border-color: var(--ui-color-accent);
+  background: color-mix(in srgb, var(--ui-color-accent) 9%, transparent);
+}
+.service-panel label { display: grid; gap: 5px; font-size: 13px; font-weight: 500; min-width: 0; }
+.service-panel input { width: 100%; min-width: 0; background: var(--ui-color-bg); color: var(--ui-color-fg); font-size: 16px; }
+.service-panel input[type=date] { max-width: 240px; }
+.service-fields, .service-options { display: grid; gap: 12px; margin-bottom: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.service-fields { grid-template-columns: 1fr 2fr 2fr; }
+.service-fields label:last-child { grid-column: 1/-1; }
+.service-note, .service-contact { padding: 16px; margin: 16px 0; background: var(--ui-color-raised); border-radius: 12px; }
+.service-note:is([data-status=urgent], [data-status=outcome_unknown], [data-status=rejected]) { border-left: 4px solid #e8a44a; }
+.service-note:is([data-status=matched], [data-status=booked]) { border-left: 4px solid #32b895; }
+.service-panel .service-note:last-child { margin-bottom: 0; }
+.service-contact label { margin: 12px 0; }
+.service-panel [role=alert] { margin: 12px 0; color: var(--ui-color-fg); }
+.service-link { font-size: 13px; padding-block: 8px; }
+@media (max-width: 800px) {
+  html.agent-ui-root .demo-workspace:has(.service-panel) {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  .demo-workspace:has(.service-panel) .demo-sidebar {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    width: 140px;
+    margin: auto;
+    padding: 0;
+  }
+  .demo-workspace:has(.service-panel) .demo-main-content { grid-row: 2; }
+  .demo-workspace:has(.service-panel) .demo-session-heading { padding-right: 0; }
+  .demo-workspace:has(.service-panel) .demo-signal-canvas { height: 72px; }
+}
+@media (max-width: 560px) {
+  .service-options, .service-fields { grid-template-columns: 1fr; gap: 8px; }
+  .service-panel h2 { font-size: 18px; }
+  .service-panel .service-samples { gap: 6px; }
+  .service-panel .service-samples button { padding-inline: 10px; }
+}
