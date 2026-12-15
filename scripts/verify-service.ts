@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import type { RTMEngine } from 'agora-agent-client-toolkit';
 import { NextRequest } from 'next/server';
 import { POST } from '../app/api/service/route';
 import { POST as invite } from '../app/api/invite-agent/route';
@@ -64,25 +65,36 @@ async function main() {
 
   // Exercise the real SDK serializer with an intercepted join. Invoke the emitted tool contracts directly.
   const transport = globalThis.fetch;
-  let joined = '';
+  const joins = new Map<string, string>();
   globalThis.fetch = async (_url, init) => {
-    joined = String(init?.body);
-    return Response.json({ agent_id: 'mock-agent', state: 'RUNNING' });
+    const body = String(init?.body);
+    const { channel } = JSON.parse(body).properties;
+    joins.set(channel, body);
+    return Response.json({ agent_id: 'mock-' + channel, state: 'RUNNING' });
   };
-  const started = await invite(
-    new NextRequest('http://localhost/api/invite-agent', {
-      method: 'POST',
-      body: JSON.stringify({ channel_name: 'demo', requester_id: '4321' }),
-    }),
-  );
-  globalThis.fetch = transport;
-  assert.equal(started.status, 200);
-  const session = (await started.json()).service;
-  const tools = JSON.parse(joined).properties.llm.tools;
-  assert.equal(tools.length, 5);
-  const voice = tools[0].server.headers.Authorization.slice(7);
-  assert.ok(voice && voice !== session.token);
-  assert.deepEqual(await findCall(voice), await findCall(session.token));
+  const start = async (channel: string) => {
+    const response = await invite(
+      new NextRequest('http://localhost/api/invite-agent', {
+        method: 'POST',
+        body: JSON.stringify({ channel_name: channel, requester_id: '4321' }),
+      }),
+    );
+    assert.equal(response.status, 200);
+    const { service: session, agent_uid: agentUid } = await response.json();
+    const { agent_rtc_uid, llm } = JSON.parse(joins.get(channel)!).properties;
+    assert.equal(agentUid, agent_rtc_uid);
+    assert.equal(llm.tools.length, 5);
+    const voice = llm.tools[0].server.headers.Authorization.slice(7);
+    assert.ok(voice && voice !== session.token);
+    assert.deepEqual(await findCall(voice), await findCall(session.token));
+    return { channel, agentUid, session, voice, tools: llm.tools };
+  };
+  const [firstCall, secondCall] = await Promise.all([start('demo'), start('other')]).finally(() => {
+    globalThis.fetch = transport;
+  });
+  const { session, voice, tools } = firstCall;
+  assert.notEqual(firstCall.agentUid, secondCall.agentUid);
+  assert.notEqual(session.id, secondCall.session.id);
   assert.equal(await findCall(session.id + '.' + session.id), undefined);
   for (const t of tools) {
     assert.equal(t.server.url, 'https://tools.example.test/api/service');
@@ -110,33 +122,53 @@ async function main() {
   assert.match(selected.agentMessage, /Committed screen selection/);
   assert.match(selected.agentMessage, new RegExp(a.id));
   assert.equal(selected.view.status, 'contact_required');
-  const toolkit = await import('agora-agent-client-toolkit');
-  const { AgoraVoiceAI, ChatMessagePriority, ChatMessageType } = toolkit;
-  const original = AgoraVoiceAI.getInstance;
+  const otherToken = secondCall.session.token;
+  const otherSelection = await (
+    await request(otherToken, { ...search, symptom: 'Rattle over bumps', revision: 0 })
+  ).json();
+  assert.match(otherSelection.agentMessage, /Rattle over bumps/);
+  assert.equal((await findCall(secondCall.voice))!.view.intake?.symptom, 'Rattle over bumps');
+  assert.equal((await findCall(voice))!.view.selected?.id, a.id);
+
+  // Exercise the toolkit's actual USER publish on isolated local transports.
+  const { AgoraVoiceAI, ChatMessagePriority } = await import('agora-agent-client-toolkit');
   const messages: unknown[] = [];
-  try {
-    AgoraVoiceAI.getInstance = (() => ({
-      sendText: async (uid: string, value: unknown) => {
-        messages.push([uid, value]);
+  const connect = async (call: typeof firstCall) => {
+    const rtm: RTMEngine = {
+      addEventListener() {},
+      removeEventListener() {},
+      async publish(uid, value, options) {
+        const { priority, message } = JSON.parse(String(value));
+        messages.push([call.channel, uid, options?.channelType, priority, message]);
       },
-    })) as unknown as typeof original;
-    await sendCommittedSelection(selected.agentMessage, () => true);
-    await sendCommittedSelection('stale', () => false);
+    };
+    const ai = await AgoraVoiceAI.init({ rtcEngine: { on() {}, off() {} }, rtmEngine: rtm });
+    ai.subscribeMessage(call.channel);
+    return { channel: call.channel, agentUid: call.agentUid, rtm };
+  };
+  const firstTarget = await connect(firstCall);
+  try {
+    await sendCommittedSelection(firstTarget, selected.agentMessage, () => true);
+    const secondTarget = await connect(secondCall);
+    await sendCommittedSelection(firstTarget, 'stale revision', () => false);
+    for (const invalid of [
+      { ...secondTarget, agentUid: undefined },
+      { ...secondTarget, channel: firstTarget.channel },
+      { ...secondTarget, rtm: firstTarget.rtm },
+    ]) {
+      await assert.rejects(sendCommittedSelection(invalid, 'stale call', () => true), /Voice session/);
+    }
+    await sendCommittedSelection(secondTarget, otherSelection.agentMessage, () => true);
     assert.deepEqual(messages, [
-      [
-        '123456',
-        {
-          messageType: ChatMessageType.TEXT,
-          priority: ChatMessagePriority.APPEND,
-          responseInterruptable: true,
-          text: selected.agentMessage,
-        },
-      ],
+      ['demo', firstCall.agentUid, 'USER', ChatMessagePriority.APPEND, selected.agentMessage],
+      ['other', secondCall.agentUid, 'USER', ChatMessagePriority.APPEND, otherSelection.agentMessage],
     ]);
-    console.log('PASS mocked toolkit sendText APPEND and stale session guard');
   } finally {
-    AgoraVoiceAI.getInstance = original;
+    AgoraVoiceAI.getInstance().destroy();
   }
+  await request(otherToken, { action: 'end' });
+  assert.equal((await request(secondCall.voice, search)).status, 401);
+  console.log('PASS concurrent invites, isolated screen selections, RTM USER targets and stale call guards');
   const first = await click(prepare(a.id));
   assert.equal(first.view.status, 'review');
   assert.doesNotMatch(first.agentMessage, /demo@example/);

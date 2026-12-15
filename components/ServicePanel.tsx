@@ -77,6 +77,7 @@ export function ServicePanel({
   session,
   rtm,
   channel,
+  agentUid,
   activity,
   finishedMessage,
   finishedTurn,
@@ -85,6 +86,7 @@ export function ServicePanel({
   session: BrowserSession;
   rtm: RTMClient | null;
   channel?: string;
+  agentUid: string | undefined;
   activity: AgentSignalState;
   finishedMessage?: string;
   finishedTurn?: number;
@@ -175,8 +177,9 @@ export function ServicePanel({
       if (data.agentMessage) {
         try {
           await sendCommittedSelection(
+            { agentUid, channel, rtm },
             data.agentMessage,
-            () => active.current && revision.current === data.view.revision,
+            () => active.current && revision.current === data.view.revision && Date.now() < session.expiresAt,
           );
         } catch {
           setError(

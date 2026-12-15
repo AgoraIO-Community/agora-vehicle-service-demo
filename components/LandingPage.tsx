@@ -159,7 +159,9 @@ export default function LandingPage() {
             setAgentJoinError(true);
             return null;
           }
-          return res.json() as Promise<AgentResponse>;
+          const agent = (await res.json()) as AgentResponse;
+          if (!agent.agent_uid) setAgentJoinError(true);
+          return agent;
         })
         .catch(() => {
           setAgentJoinError(true);
@@ -195,7 +197,12 @@ export default function LandingPage() {
       // 3. All dependencies ready — store state and show conversation
       setService(agentData?.service);
       setRtmClient(rtm);
-      setAgoraData({ ...responseData, agentId: agentData?.agent_id, startedAt: Date.now() });
+      setAgoraData({
+        ...responseData,
+        agentId: agentData?.agent_id,
+        agentUid: agentData?.agent_uid,
+        startedAt: Date.now(),
+      });
       setShowConversation(true);
     } catch (err) {
       setError(`Could not connect to ${getScenarioPresentation().name}. Please try again.`);
@@ -322,6 +329,7 @@ export default function LandingPage() {
       </AgoraProvider></ErrorBoundary></Suspense>}
       {service && <ServicePanel
         key={service.id} session={service} rtm={rtmClient} channel={agoraData?.channel}
+        agentUid={agoraData?.agentUid}
         activity={ui.activity.state} finishedMessage={finishedMessage}
         finishedTurn={ui.inspection.turns.at(-1)?.turnId}
         onClose={showConversation ? undefined : closeService}

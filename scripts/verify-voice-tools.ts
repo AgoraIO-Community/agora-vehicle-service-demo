@@ -40,18 +40,15 @@ function verifyTranscript() {
   for (const message of messages) assert.ok(transcript.includes(message.text));
 }
 
-async function main() {
-  verifyTranscript();
-  const config = getScenarioConfig();
-  assert.equal(getScenarioPresentation().id, config.id);
+function verifyCaption(agentUID: string) {
   const caption = renderToStaticMarkup(
     createElement(QuickstartTranscriptPanel, {
       messageList: [
-        { uid: 123456, text: 'Old message' },
+        { uid: Number(agentUID), text: 'Old message' },
         { uid: 2, text: 'New message' },
       ],
-      currentInProgressMessage: { uid: 123456, text: 'In progress' },
-      agentUID: '123456',
+      currentInProgressMessage: { uid: Number(agentUID), text: 'In progress' },
+      agentUID,
     }),
   );
   assert.match(caption, /Service advisor.*In progress/);
@@ -61,11 +58,17 @@ async function main() {
       createElement(QuickstartTranscriptPanel, {
         messageList: [{ uid: 2, text: 'My turn' }],
         currentInProgressMessage: null,
-        agentUID: '123456',
+        agentUID,
       }),
     ),
     /You.*My turn/,
   );
+}
+
+async function main() {
+  verifyTranscript();
+  const config = getScenarioConfig();
+  assert.equal(getScenarioPresentation().id, config.id);
   assert.throws(() => getScenarioTools('test', 'http://localhost'));
   assert.throws(() => getScenarioTools('test', 'https://example.test/other'));
   assert.throws(() => getScenarioTools('test', 'https://secret@example.test/'));
@@ -116,6 +119,8 @@ async function main() {
         'A voice conversation must start without a business session: ' + JSON.stringify(result),
       );
       assert.equal(result.agent_id, 'test-agent');
+      assert.equal(result.agent_uid, (sessionOptions as { agentUid: string }).agentUid);
+      verifyCaption(result.agent_uid);
       const actual = captured as unknown as Agent;
       assert.equal(actual.advancedFeatures?.enable_rtm, true);
       assert.equal(actual.advancedFeatures?.enable_tools, !!origin);

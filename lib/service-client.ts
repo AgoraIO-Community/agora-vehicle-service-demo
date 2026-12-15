@@ -1,5 +1,5 @@
+import type { RTMEngine } from 'agora-agent-client-toolkit';
 import type { BrowserSession, ServiceResponse } from '../types/service';
-import { DEFAULT_AGENT_UID } from './agora';
 
 export class StartLimited extends Error {
   constructor(response: Response) {
@@ -34,10 +34,20 @@ export async function serviceRequest(
   return response.json();
 }
 
-export async function sendCommittedSelection(message: string, current: () => boolean) {
+export async function sendCommittedSelection(
+  target: { agentUid: string | undefined; channel?: string; rtm: RTMEngine | null },
+  message: string,
+  current: () => boolean,
+) {
   const { AgoraVoiceAI, ChatMessageType, ChatMessagePriority } = await import('agora-agent-client-toolkit');
   if (!current()) return;
-  await AgoraVoiceAI.getInstance().sendText(String(DEFAULT_AGENT_UID), {
+  // The toolkit singleton may have switched calls while the click or import was pending.
+  const ai = AgoraVoiceAI.getInstance();
+  const { channel, rtmEngine } = ai.getCfg();
+  if (!target.agentUid || !channel || channel !== target.channel || !rtmEngine || rtmEngine !== target.rtm) {
+    throw new Error('Voice session unavailable or changed');
+  }
+  await ai.sendText(target.agentUid, {
     messageType: ChatMessageType.TEXT,
     priority: ChatMessagePriority.APPEND,
     responseInterruptable: true,
