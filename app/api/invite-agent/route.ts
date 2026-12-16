@@ -52,10 +52,12 @@ export async function POST(request: NextRequest) {
     // AgoraClient authenticates API calls to the Agora Conversational AI service.
     // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
     const scenario = getScenarioConfig();
+    const toolOrigin = process.env.AGENT_TOOL_SERVER_URL?.trim();
     if (!needsSharedStore()) {
-      call = await createCall(channel_name, !!process.env.AGENT_TOOL_SERVER_URL?.trim());
+      call = await createCall(channel_name, !!toolOrigin);
     }
-    const scenarioTools = getScenarioTools(call?.voiceToken);
+    const canBook = call?.view.canBook === true;
+    const scenarioTools = getScenarioTools(call?.voiceToken, toolOrigin, canBook);
 
     // RTM identities span channels under one App ID. Browser UIDs are below 10,000,000.
     let agentUid: string;
@@ -80,7 +82,7 @@ export async function POST(request: NextRequest) {
     // Omit vendor API keys for supported models — AgentKit infers reseller presets on start (see Agora Console / billing).
     const agent = new Agent({
       client,
-      instructions: getScenarioPrompt(scenario.id, scenarioTools.length > 0),
+      instructions: getScenarioPrompt(scenario.id, scenarioTools.length > 0, canBook),
       greeting: scenario.greeting,
       failureMessage: 'Please wait a moment.',
       maxHistory: 50,
@@ -138,7 +140,7 @@ export async function POST(request: NextRequest) {
           tools: scenarioTools.length > 0 ? scenarioTools : undefined,
           params: {
             max_tokens: 1024,
-            temperature: 0.7,
+            temperature: scenarioTools.length > 0 ? 0 : 0.7,
             top_p: 0.95,
           },
         }),

@@ -1,6 +1,6 @@
 {
   "name": "agora-vehicle-service-demo",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Check cited vehicle guidance and book a Cal.com service visit by voice or click.",
   "private": true,
   "engines": {

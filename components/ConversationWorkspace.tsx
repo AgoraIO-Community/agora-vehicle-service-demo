@@ -13,13 +13,20 @@ export function ConversationWorkspace({
   activity,
   scenario,
   inspection,
+  voice,
+  panel,
 }: {
   children: ReactNode;
   activity: AgentSignalSnapshot;
   scenario: ScenarioPresentation;
   inspection: InspectionSnapshot;
+  voice: boolean;
+  panel?: ReactNode;
 }) {
   const [paused, setPaused] = useState(false);
+  if (!voice && (panel || inspection.lifecycle !== 'ended')) {
+    return <main id="main-content" className={panel ? 'shop-workspace' : undefined}>{panel ?? children}</main>;
+  }
   const ready =
     inspection.lifecycle === 'ready' ||
     inspection.lifecycle === 'starting' ||
@@ -33,12 +40,7 @@ export function ConversationWorkspace({
     : activity.state === 'error'
       ? 'Open Inspector for details.'
       : '';
-  return (
-    <main
-      id="main-content"
-      className={`demo-workspace ${ready ? 'demo-workspace-ready' : 'demo-workspace-session'}`}
-    >
-      <div className="demo-main-content">{children}</div>
+  const indicator = (
       <aside className="demo-sidebar" aria-label={`${scenario.name} activity`}>
         <section className="demo-agent" aria-label="Agent activity">
           <div className="demo-agent-control">
@@ -64,6 +66,25 @@ export function ConversationWorkspace({
           </div>
         </section>
       </aside>
+  );
+  if (panel) {
+    return (
+      <main id="main-content" className="shop-workspace shop-with-call">
+        <div className="shop-call">
+          {indicator}
+          {children}
+        </div>
+        {panel}
+      </main>
+    );
+  }
+  return (
+    <main
+      id="main-content"
+      className={`demo-workspace ${ready ? 'demo-workspace-ready' : 'demo-workspace-session'}`}
+    >
+      <div className="demo-main-content">{children}</div>
+      {indicator}
     </main>
   );
 }

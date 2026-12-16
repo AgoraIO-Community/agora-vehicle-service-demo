@@ -81,7 +81,7 @@ See [env.local.example](env.local.example) for the configuration template.
 
 | Server variable | Purpose |
 | --- | --- |
-| `AGENT_TOOL_SERVER_URL` | Public HTTPS origin of this deployment, without a path. Enables the five voice tools. Without it, use the on-screen controls for lookups and booking. |
+| `AGENT_TOOL_SERVER_URL` | Public HTTPS origin of this deployment, without a path. Enables three voice lookups. Booking-enabled calls also get review and confirmation tools. Without an origin, use the on-screen controls. |
 | `AGORA_CUSTOMER_ID`, `AGORA_CUSTOMER_SECRET` | Optional Agora REST credentials for RTM change notifications. Without these credentials, entering speaking or listening refreshes the view. Completed turns also trigger a refresh. |
 | `REDIS_URL` | Redis 6+ server URL for multi-instance sessions. Use TLS and the same server-side App Certificate on all instances. Omit for a single local process. |
 | `SERVICE_STARTS_PER_MINUTE` | New sessions per environment in a fixed minute. Defaults to 10. |

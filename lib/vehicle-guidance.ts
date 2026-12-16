@@ -10,11 +10,11 @@ const passages = [
 ];
 const unsupported: Guidance = {
   status: 'unsupported',
-  message: 'No matching manual guidance for this vehicle and issue. You can request a shop inspection.',
+  message: 'No matching manual guidance for this vehicle and issue.',
 };
 const unavailable: Guidance = {
   status: 'unavailable',
-  message: 'I could not verify the manual right now. You can request a shop inspection.',
+  message: 'I could not verify the manual right now.',
 };
 
 async function readManual(url: string) {

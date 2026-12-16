@@ -22,6 +22,7 @@ export const services = [
 export const shopHours = { open: '09:00', close: '17:00' } as const;
 
 export const SCENARIO_KNOWLEDGE = {
+  shopName: 'Harborline Auto',
   business: 'Harborline Auto Service',
   timeZone: 'America/New_York',
   city: 'Boston',

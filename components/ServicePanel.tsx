@@ -7,7 +7,7 @@ import { SCENARIO_KNOWLEDGE, services, vehicles } from '@/lib/scenario-knowledge
 import { createServiceSync } from '@/lib/service-sync';
 import type { AgentSignalState } from '@/lib/agent-signal';
 import { sendCommittedSelection, serviceRequest } from '@/lib/service-client';
-import type { BrowserSession, Intake, ServiceResponse, Status } from '@/types/service';
+import type { BrowserSession, Intake, Service, ServiceResponse, Slot, Status } from '@/types/service';
 import { Button } from './ui/button';
 
 const notices: Partial<Record<Status, string>> = {
@@ -28,8 +28,51 @@ const vehicleLabel = (v: Omit<Intake, 'symptom'>) =>
     .filter(Boolean)
     .join(' ');
 
-function VehicleForm({ initial, submit }: { initial?: Intake; submit: (input: Intake) => void }) {
-  const [input, setInput] = useState(initial ?? { year: '', make: '', model: '', symptom: '' });
+const dayLabel = new Intl.DateTimeFormat('en-US', {
+  timeZone: SCENARIO_KNOWLEDGE.timeZone, weekday: 'short', month: 'short', day: 'numeric',
+});
+const timeLabel = new Intl.DateTimeFormat('en-US', {
+  timeZone: SCENARIO_KNOWLEDGE.timeZone, hour: 'numeric', minute: '2-digit',
+});
+
+function SlotPicker({ slots, selected, canBook, onSelect }: {
+  slots: Slot[];
+  selected?: Slot;
+  canBook: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const days = Map.groupBy(slots, (slot) => dayLabel.format(Date.parse(slot.start)));
+  return (
+    <div className="service-slots">
+      {!canBook && <p role="status">{notices.read_only}</p>}
+      {[...days].map(([day, openings]) => (
+        <fieldset key={day}>
+          <legend>{day}</legend>
+          <div className="service-options">
+            {openings.map((slot) => (
+              <button
+                key={slot.id}
+                aria-label={slot.label}
+                aria-pressed={slot.id === selected?.id}
+                disabled={!canBook}
+                onClick={() => onSelect(slot.id)}
+              >
+                {timeLabel.format(Date.parse(slot.start))}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </div>
+  );
+}
+
+function VehicleForm({ initial, requested, submit }: {
+  initial?: Intake;
+  requested?: Service;
+  submit: (input: Intake) => void;
+}) {
+  const [input, setInput] = useState(initial ?? { year: '', make: '', model: '', symptom: requested?.name ?? '' });
   return (
     <form
       onSubmit={(e) => {
@@ -38,7 +81,7 @@ function VehicleForm({ initial, submit }: { initial?: Intake; submit: (input: In
       }}
     >
       <h2>
-        <Car /> Your vehicle
+        <Car /> {requested?.name ?? 'Your vehicle'}
       </h2>
       <p>Try a sample or enter your own details.</p>
       <div className="service-samples">
@@ -46,7 +89,7 @@ function VehicleForm({ initial, submit }: { initial?: Intake; submit: (input: In
           <button
             type="button"
             key={vehicleLabel(vehicle)}
-            onClick={() => setInput({ ...vehicle, symptom: input.symptom || 'Low washer fluid warning' })}
+            onClick={() => setInput({ ...vehicle, symptom: input.symptom || requested?.name || 'Low washer fluid warning' })}
           >
             {vehicleLabel(vehicle)}
           </button>
@@ -68,13 +111,14 @@ function VehicleForm({ initial, submit }: { initial?: Intake; submit: (input: In
           </label>
         ))}
       </div>
-      <Button type="submit">Check guidance</Button>
+      <Button type="submit">{requested ? 'Check openings' : 'Check guidance'}</Button>
     </form>
   );
 }
 
 export function ServicePanel({
   session,
+  requested,
   rtm,
   channel,
   agentUid,
@@ -84,6 +128,7 @@ export function ServicePanel({
   onClose,
 }: {
   session: BrowserSession;
+  requested?: Service;
   rtm: RTMClient | null;
   channel?: string;
   agentUid: string | undefined;
@@ -171,8 +216,22 @@ export function ServicePanel({
     setPending(true);
     setError('');
     try {
-      const data = await serviceRequest({ action, ...fields, revision: v.revision }, session);
+      let data = await serviceRequest({ action, ...fields, revision: v.revision }, session);
       if (!apply(data)) return;
+      // A service shortcut still needs a completed, non-urgent intake before a slot lookup.
+      if (
+        requested &&
+        !v.intake &&
+        action === 'search_vehicle_guidance' &&
+        !data.message &&
+        ['matched', 'unsupported', 'unavailable'].includes(data.view.status)
+      ) {
+        data = await serviceRequest(
+          { action: 'find_service_slots', service: requested.id, date: '', revision: data.view.revision },
+          session,
+        );
+        if (!apply(data)) return;
+      }
       if (data.message) setError(data.message);
       if (data.agentMessage) {
         try {
@@ -201,11 +260,13 @@ export function ServicePanel({
   const nextStep = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (
+      !pending &&
       v?.status &&
       [
         'contact_required',
         'review',
         'slots',
+        'read_only',
         'no_slots',
         'calendar_unavailable',
         'pending',
@@ -215,16 +276,16 @@ export function ServicePanel({
     ) {
       nextStep.current?.scrollIntoView({ block: 'nearest' });
     }
-  }, [v?.status, v?.revision]);
+  }, [v?.status, v?.revision, pending]);
   const source = v?.guidance?.source;
   const busy = pending || v?.status === 'searching';
   const prepare = (slotId: string, name = '', email = '') =>
     act('prepare_service_booking', { slotId, name, email });
   const find = (service: string, date = v?.date ?? '') => act('find_service_slots', { service, date });
   return (
-    <section className="service-panel" aria-label="Harborline Auto Service">
+    <section className="service-panel" aria-label={SCENARIO_KNOWLEDGE.business}>
       <div className="service-heading">
-        <strong>Harborline Auto Service</strong>
+        <strong>{SCENARIO_KNOWLEDGE.business}</strong>
         {session.voiceTools && !expired && (
           <Button variant="outline" size="sm" onClick={refresh}>
             Refresh
@@ -258,7 +319,11 @@ export function ServicePanel({
       {!expired && v && (
         <fieldset disabled={busy || locked} aria-busy={busy}>
           {!v.guidance || !v.intake ? (
-            <VehicleForm initial={v.intake} submit={(input) => act('search_vehicle_guidance', input)} />
+            <VehicleForm
+              initial={v.intake}
+              requested={!v.intake ? requested : undefined}
+              submit={(input) => act('search_vehicle_guidance', input)}
+            />
           ) : (
             <>
               <div className="service-heading">
@@ -322,18 +387,7 @@ export function ServicePanel({
                         Check next 7 days
                       </button>
                       {v.slots && v.slots.length > 0 && (
-                        <div className="service-options service-slots">
-                          {v.slots.map((slot) => (
-                            <button
-                              key={slot.id}
-                              aria-pressed={slot.id === v.selected?.id}
-                              disabled={!v.canBook}
-                              onClick={() => prepare(slot.id)}
-                            >
-                              {slot.label.split(' · ')[0]}
-                            </button>
-                          ))}
-                        </div>
+                        <SlotPicker slots={v.slots} selected={v.selected} canBook={v.canBook} onSelect={prepare} />
                       )}
                     </>
                   )}
@@ -408,7 +462,7 @@ export function ServicePanel({
           </>
         ) : (
           v &&
-          notices[v.status] && (
+          v.status !== 'read_only' && notices[v.status] && (
             <div className="service-note" data-status={v.status}>
               <h3>
                 {v.status === 'booked' && <CircleCheck />}

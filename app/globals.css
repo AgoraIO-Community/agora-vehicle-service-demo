@@ -949,17 +949,9 @@ button:disabled {
   }
 }
 
-/* The service workspace shares the existing signal and voice dock. */
-html.agent-ui-root .demo-workspace:has(.service-panel) {
-  align-content: start;
-  padding-top: 24px;
-  gap: 32px;
-}
-.demo-workspace:has(.service-panel) .demo-session { height: auto; }
-.demo-workspace:has(.service-panel) .demo-dock-host { margin: 6px 0 18px; padding-top: 8px; }
 .service-caption {
   width: 100%;
-  max-height: 128px;
+  max-height: 144px;
   overflow-y: auto;
   padding: 10px 16px;
   background: var(--ui-color-raised);
@@ -972,6 +964,7 @@ html.agent-ui-root .demo-workspace:has(.service-panel) {
 }
 .service-panel {
   overflow-wrap: anywhere;
+  width: 100%;
   max-width: 790px;
   margin-inline: auto;
   padding: clamp(16px, 3vw, 28px);
@@ -1019,27 +1012,205 @@ html.agent-ui-root .demo-workspace:has(.service-panel) {
 .service-contact label { margin: 12px 0; }
 .service-panel [role=alert] { margin: 12px 0; color: var(--ui-color-fg); }
 .service-link { font-size: 13px; padding-block: 8px; }
-@media (max-width: 800px) {
-  html.agent-ui-root .demo-workspace:has(.service-panel) {
-    grid-template-columns: 1fr;
-    gap: 10px;
-    padding: 12px;
-  }
-  .demo-workspace:has(.service-panel) .demo-sidebar {
-    position: static;
-    grid-column: 1;
-    grid-row: 1;
-    width: 140px;
-    margin: auto;
-    padding: 0;
-  }
-  .demo-workspace:has(.service-panel) .demo-main-content { grid-row: 2; }
-  .demo-workspace:has(.service-panel) .demo-session-heading { padding-right: 0; }
-  .demo-workspace:has(.service-panel) .demo-signal-canvas { height: 72px; }
-}
 @media (max-width: 560px) {
   .service-options, .service-fields { grid-template-columns: 1fr; gap: 8px; }
   .service-panel h2 { font-size: 18px; }
   .service-panel .service-samples { gap: 6px; }
   .service-panel .service-samples button { padding-inline: 10px; }
+}
+
+/* Harborline service desk */
+.demo-shell {
+  --shop-ink: #112c29;
+  --shop-paper: #f7f7f3;
+  --shop-mint: #d0f4df;
+  --shop-gutter: max(5.4vw, (100vw - 1400px) / 2);
+  background: #0c211f;
+}
+.demo-shell:has(.shop-home, .shop-workspace) { background: var(--shop-paper); }
+.demo-shell .demo-header {
+  background: #0c211f;
+  border-bottom: 1px solid #ffffff24;
+  flex-wrap: wrap;
+}
+.demo-shell .demo-identity p { display: none; }
+.demo-shell .demo-header-actions .ag-button-outline { background: transparent; border-color: #ffffff52; }
+
+.shop-hero {
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(460px, min(49vw, 100svh - 270px), 800px);
+  padding: clamp(24px, 2.75vw, 44px) var(--shop-gutter) clamp(36px, 4vw, 72px);
+  background:
+    linear-gradient(90deg, #0a1e1d 0%, #0a1e1d44 42%, transparent 64%),
+    linear-gradient(#03131170, transparent 30%),
+    #0c211f url('/harborline-garage.webp') 12% 26% / cover no-repeat;
+  color: #f7f7ef;
+}
+.shop-identity, .shop-identity strong, .shop-identity span, .shop-actions, .shop-actions button, .shop-footer {
+  display: flex;
+  align-items: center;
+}
+.shop-identity { justify-content: space-between; gap: 12px; }
+.shop-identity strong { gap: 10px; font-size: clamp(19px, 2vw, 29px); font-weight: 550; letter-spacing: -.035em; }
+.shop-identity strong svg { width: 1.35em; height: 1.35em; color: #c4f3da; }
+.shop-identity span { gap: 6px; font-size: clamp(13px, 1.3vw, 18px); text-shadow: 0 1px 5px #000; }
+.shop-identity span svg { width: 1.1em; }
+.shop-intro { margin-block: auto; padding-block: 32px 16px; }
+.shop-intro h2 {
+  font: 400 clamp(54px, 6.7vw, 104px)/.98 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.056em;
+}
+.shop-intro > p {
+  margin: 1.25em 0 1.55em;
+  max-width: min(20em, 41%);
+  font-size: clamp(16px, 1.55vw, 21px);
+  line-height: 1.47;
+  color: #e0e7e3;
+}
+.shop-actions { flex-wrap: wrap; gap: 6px 18px; }
+.shop-actions button { min-height: 44px; font-size: clamp(15px, 1.45vw, 19px); font-weight: 500; }
+.shop-start {
+  padding: .9em 1.35em;
+  gap: 10px;
+  border-radius: 10px;
+  background: var(--shop-mint);
+  color: #103026;
+}
+.shop-start:hover:enabled { background: #e4fff1; }
+.shop-actions button + button { font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 1px 4px #000; }
+.shop-home button:disabled { opacity: .65; }
+.shop-intro [role="alert"] { max-width: 420px; background: #fff1dd; color: #61380e; margin-top: 16px; }
+.shop-intro [data-slot="alert-description"] { color: inherit; }
+
+.shop-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: clamp(28px, 3.25vw, 56px) var(--shop-gutter);
+  color: var(--shop-ink);
+}
+.shop-choices button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: 4px;
+  padding-inline: 2.4vw;
+}
+.shop-choices button:first-child { padding-left: 0; }
+.shop-choices button:last-child { padding-right: 0; }
+.shop-choices button + button { border-left: 1px solid #ccd8d2; }
+.shop-choices svg { width: 26px; height: 26px; stroke-width: 1.6; }
+.shop-choices svg + svg { width: 18px; color: #52665e; }
+.shop-choices strong, .shop-choices span { grid-column: 1 / -1; }
+.shop-choices strong { margin-top: 10px; font-size: clamp(16px, 1.7vw, 23px); font-weight: 550; letter-spacing: -.025em; }
+.shop-choices span { color: #52665e; font-size: clamp(14px, 1.3vw, 18px); }
+.shop-choices button:hover:enabled { color: #137259; }
+.shop-footer {
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 14px var(--shop-gutter);
+  border-top: 1px solid #ccd8d2;
+  color: #51665f;
+  font-size: 13px;
+}
+.shop-footer .demo-use-case-request { margin: 0 0 0 auto; color: inherit; }
+.shop-footer .demo-use-case-request button { color: var(--shop-ink); }
+.shop-footer .ag-button-outline { background: transparent; color: var(--shop-ink); border-color: #adbbb3; }
+.shop-footer .ag-button-outline:hover { background: #dcebe3; color: var(--shop-ink); }
+
+.shop-workspace {
+  padding: clamp(16px, 3vw, 42px);
+  max-width: 1360px;
+  margin-inline: auto;
+}
+.shop-with-call {
+  display: grid;
+  grid-template-columns: minmax(365px, .7fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.shop-call {
+  background: #0c211f;
+  position: sticky;
+  top: 16px;
+  padding: 20px;
+  border-radius: 18px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.shop-call .demo-sidebar { padding-bottom: 20px; }
+.shop-call .demo-session { height: auto; }
+.shop-call .demo-session-heading { flex-wrap: wrap; gap: 8px; padding: 0; }
+.shop-call .demo-dock-host { margin: 0; padding-top: 14px; }
+.shop-call .service-caption, .shop-call .service-caption strong { background: #193634; }
+.shop-call .service-caption strong { color: var(--shop-mint); }
+.shop-workspace .service-panel {
+  color-scheme: light;
+  --ui-color-surface: #fff;
+  --ui-color-bg: #fff;
+  --ui-color-raised: #eef5f0;
+  --ui-color-hover: #edf4f1;
+  --ui-color-fg: var(--shop-ink);
+  --ui-color-muted: #52665e;
+  --ui-color-line: #c7d4cd;
+  --ui-color-accent: #12604c;
+  color: var(--shop-ink);
+}
+.service-panel .ag-button-primary { background: #133e32; color: white; }
+.service-panel .ag-button-primary:enabled:hover { background: #1c5847; }
+.service-panel .ag-button-outline, .service-panel .ag-button-ghost {
+  background: transparent;
+  border-color: #adbbb3;
+  color: var(--shop-ink);
+}
+.service-panel :is(.ag-button-outline, .ag-button-ghost):enabled:hover { background: #e0ede6; }
+.service-panel .service-slots .service-options {
+  margin-top: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+  gap: 8px;
+}
+.service-slots .service-options button { text-align: center; font-variant-numeric: tabular-nums; }
+.service-slots button:disabled { color: #52665e; background: #f4f5f3; }
+.service-slots legend { font-weight: 600; }
+.service-slots p[role="status"] { color: #71420d; margin: 0 0 12px; }
+
+@media (max-width: 900px) {
+  .shop-with-call { display: block; }
+  .shop-call { top: 0; z-index: 12; max-height: 44dvh; margin-bottom: 12px; padding: 12px; }
+  .shop-call .demo-sidebar { width: 110px; position: absolute; right: 8px; top: 0; padding-right: 24px; padding-bottom: 0; }
+  .shop-call .demo-agent-control { right: -26px; top: 5px; }
+  .shop-call .demo-signal-canvas { height: 48px; }
+  .shop-call .demo-agent-copy { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .shop-call .demo-session-heading h2 { display: none; }
+  .shop-call .demo-session-heading { display: block; padding-right: 110px; }
+  .shop-call .service-caption { max-height: 90px; }
+  .shop-call .demo-dock-host { padding-top: 8px; }
+  .shop-with-call .service-panel :is(input,button) { scroll-margin-top: 45dvh; }
+}
+@media (min-width: 741px) and (max-width: 1080px) {
+  .shop-actions { align-items: flex-start; flex-direction: column; gap: 4px; }
+}
+@media (max-width: 740px) {
+  .shop-hero {
+    min-height: 0;
+    padding-block: 22px 28px;
+    background:
+      linear-gradient(#0c211f 34px, transparent 25%, transparent 39%, #0c211f99 54%, #0c211f 77%),
+      #0c211f url('/harborline-garage.webp') 79% 33px / auto 72% no-repeat;
+  }
+  .shop-intro { padding: clamp(186px, 55vw, 286px) 0 0; }
+  .shop-intro h2 { font-size: clamp(42px, 11vw, 65px); }
+  .shop-intro > p { max-width: 20em; margin: 14px 0 19px; font-size: 15px; }
+  .shop-actions { gap: 4px 12px; }
+  .shop-actions button { font-size: 14px; }
+  .shop-actions button + button { font-size: 13px; }
+  .shop-choices { grid-template-columns: 1fr; padding-block: 8px 14px; }
+  .shop-choices button { position: relative; padding: 16px 30px 16px 40px; gap: 2px; }
+  .shop-choices button:first-child { padding-left: 40px; }
+  .shop-choices button + button { border-left: none; border-top: 1px solid #ccd8d2; }
+  .shop-choices strong { margin: 0; }
+  .shop-choices svg { position: absolute; width: 23px; }
+  .shop-choices svg + svg { right: 0; width: 16px; }
+  .shop-footer .demo-use-case-request { margin: 0; }
 }

@@ -6,7 +6,7 @@ import type { AgentSignalSnapshot } from '@/lib/agent-signal';
 import { FeedbackDrawer, PostCallFeedback } from './DemoFeedback';
 import { ServicePanel } from './ServicePanel';
 import { serviceRequest, StartLimited } from '@/lib/service-client';
-import type { BrowserSession } from '@/types/service';
+import type { BrowserSession, Service } from '@/types/service';
 import { ScenarioIdentity } from './ScenarioIdentity';
 import { Dialog } from './ui/dialog';
 import { ScenarioFaq } from './ScenarioFaq';
@@ -107,13 +107,20 @@ export default function LandingPage() {
   const [rtmClient, setRtmClient] = useState<RTMClient | null>(null);
   const [agentJoinError, setAgentJoinError] = useState(false);
 
-  const [service, setService] = useState<BrowserSession>();
-  const openService = async () => {
+  const [service, setService] = useState<BrowserSession & { requested?: Service }>();
+  const openService = async (requested?: Service) => {
+    if (isLoading || service || showConversation) return;
     setIsLoading(true);
     setError(null);
-    try { setService((await serviceRequest({ action: 'start' })).session); }
-    catch (err) { setError(err instanceof StartLimited ? err : 'Could not open the service desk. Please try again.'); }
-    finally { setIsLoading(false); }
+    try {
+      const { session } = await serviceRequest({ action: 'start' });
+      if (!session) throw new Error('Missing service session');
+      setService({ ...session, requested });
+    } catch (err) {
+      setError(err instanceof StartLimited ? err : 'Could not open the service desk. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
   const closeService = useCallback(() => {
     if (service) void serviceRequest({ action: 'end' }, service).catch(() => {});
@@ -316,8 +323,17 @@ export default function LandingPage() {
   const lastMessage = ui.inspection.messages.at(-1);
   const finishedMessage = lastMessage && !lastMessage.streaming ? lastMessage.id : undefined;
   return (
-    <ScenarioShell ui={ui} active={showConversation || !!service} onBrowse={openService} loading={isLoading} error={error} disabled={false} onStart={handleStartConversation} endedByTimeout={endedByTimeout}
+    <ScenarioShell ui={ui} voice={showConversation} onBrowse={openService} loading={isLoading} error={error} disabled={false} onStart={handleStartConversation} endedByTimeout={endedByTimeout}
       onBuild={openBuild} buildOpen={buildOpen} onBuildOpenChange={setBuildOpen} onCloseBuildAutoFocus={restoreBuildFocus}
+      panel={service && (
+        <ServicePanel
+          key={service.id} session={service} requested={service.requested}
+          rtm={rtmClient} channel={agoraData?.channel} agentUid={agoraData?.agentUid}
+          activity={ui.activity.state} finishedMessage={finishedMessage}
+          finishedTurn={ui.inspection.turns.at(-1)?.turnId}
+          onClose={showConversation ? undefined : closeService}
+        />
+      )}
     >
       {agentJoinError && <p role="alert">The assistant could not connect. End this session and try again.</p>}
       {typeof error === 'string' && <p className="demo-workspace-fallback" role="alert">{error}</p>}
@@ -327,13 +343,6 @@ export default function LandingPage() {
           onActivityChange={ui.setActivity} onInspectionChange={ui.setInspection} ending={ending} sessionTimeRemaining={sessionTimeRemaining}
           startupError={agentJoinError ? "The assistant could not connect. End this session and try again." : undefined} />
       </AgoraProvider></ErrorBoundary></Suspense>}
-      {service && <ServicePanel
-        key={service.id} session={service} rtm={rtmClient} channel={agoraData?.channel}
-        agentUid={agoraData?.agentUid}
-        activity={ui.activity.state} finishedMessage={finishedMessage}
-        finishedTurn={ui.inspection.turns.at(-1)?.turnId}
-        onClose={showConversation ? undefined : closeService}
-      />}
     </ScenarioShell>
   );
 }
@@ -357,10 +366,10 @@ function useScenarioUi() {
 
 type ScenarioUi = ReturnType<typeof useScenarioUi>;
 
-function ScenarioShell({ ui, onBrowse, active, loading, error, disabled = false, onStart, onBuild, buildOpen, onBuildOpenChange, onCloseBuildAutoFocus, children, business, endedByTimeout = false }: {
+function ScenarioShell({ ui, onBrowse, voice, loading, error, disabled = false, onStart, onBuild, buildOpen, onBuildOpenChange, onCloseBuildAutoFocus, children, panel, endedByTimeout = false }: {
   ui: ScenarioUi;
-  onBrowse: () => void;
-  active: boolean;
+  onBrowse: (service?: Service) => void;
+  voice: boolean;
   loading: boolean;
   error: string | StartLimited | null;
   disabled?: boolean;
@@ -370,10 +379,11 @@ function ScenarioShell({ ui, onBrowse, active, loading, error, disabled = false,
   onBuildOpenChange: (open: boolean) => void;
   onCloseBuildAutoFocus: (event: Event) => void;
   children: ReactNode;
-  business?: ReactNode;
+  panel?: ReactNode;
   endedByTimeout?: boolean;
 }) {
   const scenario = getScenarioPresentation();
+  const active = voice || !!panel;
   const [feedbackPlacement, setFeedbackPlacement] = useState<'pre_call' | 'header' | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const limited = error instanceof StartLimited;
@@ -396,7 +406,7 @@ function ScenarioShell({ ui, onBrowse, active, loading, error, disabled = false,
       <Dialog open={feedbackPlacement !== null} onOpenChange={open => { if (!open) setFeedbackPlacement(null); }}>
         {feedbackPlacement ? <FeedbackDrawer placement={feedbackPlacement} hadSession={active || inspection.lifecycle === 'ended'} /> : null}
       </Dialog>
-      <ConversationWorkspace scenario={scenario} activity={activity} inspection={inspection}>
+      <ConversationWorkspace scenario={scenario} activity={activity} inspection={inspection} voice={voice} panel={panel}>
         {active ? children : inspection.lifecycle === 'ended' ? (
           <section className="demo-session demo-session-ended">
             <div className="demo-session-heading">
@@ -420,7 +430,6 @@ function ScenarioShell({ ui, onBrowse, active, loading, error, disabled = false,
           <QuickstartPreCallCard onBrowse={onBrowse} scenario={scenario} isLoading={loading} disabled={disabled} error={limited ? error.message : error} onStart={onStart} onBuild={onBuild} onRequestUseCase={() => setFeedbackPlacement('pre_call')} />
         )}
       </ConversationWorkspace>
-      {business ? <section className="demo-business" aria-label={`${scenario.name} details`}>{business}</section> : null}
       <ScenarioInspector scenario={scenario} snapshot={inspection} outcome={ui.outcome} onOutcomeChange={ui.setOutcome} open={inspectorOpen} onOpenChange={setInspectorOpen} />
       <DeveloperGuide scenario={scenario} open={buildOpen} onOpenChange={onBuildOpenChange} onCloseAutoFocus={onCloseBuildAutoFocus} />
     </div>

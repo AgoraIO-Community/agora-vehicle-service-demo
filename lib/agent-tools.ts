@@ -4,6 +4,7 @@ import { services } from './scenario-knowledge';
 export function getScenarioTools(
   token?: string,
   origin = process.env.AGENT_TOOL_SERVER_URL?.trim(),
+  canBook = false,
 ): LlmTool[] {
   if (!origin || !token) return [];
   const url = URL.parse(origin);
@@ -29,25 +30,33 @@ export function getScenarioTools(
     };
   }
   const string = { type: 'string' };
-  return [
+  const lookups = [
     tool(
       'search_vehicle_guidance',
-      'Commit year, make, model and brief symptom. Call for every completed or corrected intake, including complex issues. Only cite the returned exact US manual match.',
+      'Required first step for every vehicle or service request. Record the vehicle and reason for the visit, including preventive service. Only cite an exact US manual match.',
       {
         year: { ...string, pattern: '^(19|20)[0-9]{2}$' },
         make: string,
         model: string,
-        symptom: { ...string, maxLength: 240 },
+        symptom: {
+          ...string,
+          maxLength: 240,
+          description: 'Reason for visit. Include any reported symptoms. For maintenance alone use "routine maintenance".',
+        },
       },
     ),
     tool(
       'list_service_options',
-      'Read the shop catalog and current state. For unresolved or pending bookings, check the original provider result without resubmitting.',
+      canBook
+        ? 'Read the shop catalog and current state. For unresolved or pending bookings, check the original provider result without resubmitting.'
+        : 'Read the catalog and current state. This call only supports checking availability.',
       {},
     ),
     tool(
       'find_service_slots',
-      'Check Cal for the chosen service. This replaces the previous offer and review.',
+      canBook
+        ? 'Check Cal for the chosen service. This replaces the previous offer and review.'
+        : 'Read-only availability. State up to two openings, say booking is disabled, then stop.',
       {
         service: { ...string, enum: services.map((s) => s.id) },
         date: {
@@ -56,13 +65,17 @@ export function getScenarioTools(
         },
       },
     ),
+  ];
+  if (!canBook) return lookups;
+  return [
+    ...lookups,
     tool(
       'prepare_service_booking',
-      'Select a current slot by ID. Send empty name and email until supplied. With both fields, recheck availability and return a new review. Never books.',
+      'Required before asking to confirm. Select a current slot by ID. Send empty name and email until supplied. With both fields, recheck availability and return a new review. Never books.',
       {
         slotId: string,
         name: string,
-        email: string,
+        email: { ...string, description: 'Email address with @ and dots, no spaces. Leave empty if unknown.' },
       },
     ),
     tool(

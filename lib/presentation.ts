@@ -5,27 +5,9 @@ export const presentation: ScenarioPresentation = {
   "id": "vehicle-service",
   "name": "Auto Service Advisor",
   "purpose": "Check your owner’s manual or schedule a service visit.",
-  "summary": "Check your owner’s manual or schedule a service visit.",
-  "featuresHeading": "In this conversation",
-  "features": [
-    {
-      "icon": "car",
-      "title": "Vehicle and symptom intake"
-    },
-    {
-      "icon": "clock",
-      "title": "Shop services and live openings"
-    },
-    {
-      "icon": "clipboardList",
-      "title": "Guidance with a manual link"
-    }
-  ],
-  "builtWith": [
-    "Agora Conversational AI",
-    "Agents SDK",
-    "Next.js"
-  ],
+  "headline": "How can we",
+  "headlineAccent": "help today?",
+  "summary": "Ask about your car, check the owner’s manual or schedule a service visit.",
   "startLabel": "Talk to a service advisor",
   "boundaryShort": "Fictional shop. Calendar bookings are real when enabled.",
   "outcomes": [

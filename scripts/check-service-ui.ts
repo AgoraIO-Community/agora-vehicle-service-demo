@@ -97,10 +97,11 @@ async function test() {
       await button('Change selection').click();
       await button(/General inspection/).click();
       await slots.nth(1).click();
-      const label = await slots.nth(1).innerText();
+      const label = await slots.nth(1).getAttribute('aria-label');
+      assert.ok(label && label.includes(' · America/New_York'));
       await contact();
       assert.ok(
-        (await page.locator('[data-status=review]').innerText()).includes(label + ' · America/New_York'),
+        (await page.locator('[data-status=review]').innerText()).includes(label),
       );
       assert.equal(traffic.writes.length, count);
       await snap('review');
@@ -134,6 +135,20 @@ async function test() {
       assert.equal(traffic.writes.length, count + 2);
       await snap('recovered');
       await button('Close').click();
+      for (const [shortcut, eventId] of [[/General inspection/, '101'], [/Routine maintenance/, '102']] as const) {
+        await button(shortcut).click();
+        await button('2023 Mazda CX-5').click();
+        await button('Check openings').click();
+        await slots.first().waitFor();
+        assert.equal(traffic.gets.at(-1)?.searchParams.get('eventTypeId'), eventId);
+        assert.equal(await button(shortcut).getAttribute('aria-pressed'), 'true');
+        await button('Close').click();
+      }
+      await button(/Owner’s manual/).click();
+      await button('Check guidance').waitFor();
+      await button('Close').click();
+      assert.equal(traffic.writes.length, count + 2);
+      console.log('PASS', width, 'manual and service shortcuts');
       await page.route('**/api/service', (route) =>
         route.fulfill({
           status: 429,

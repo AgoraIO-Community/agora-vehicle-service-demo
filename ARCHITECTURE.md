@@ -4,7 +4,7 @@
 
 RTC still carries audio. RTM carries transcripts, agent events and service change notifications. The shared token, invite, renewal, stop and ten-minute session lifecycle remain in place. [LandingPage](components/LandingPage.tsx) mounts the [service panel](components/ServicePanel.tsx) alongside the visualizer, current speaker caption and voice dock. The Inspector keeps the existing call timeline. **Use without voice** starts an independent browser session.
 
-The [invite route](app/api/invite-agent/route.ts) creates an opaque browser capability and a separate tool capability, each bound to the same short-lived session. An explicit HTTPS origin enables the five [SDK tools](lib/agent-tools.ts). The model sees the [prompt](lib/agent-config.ts) and structured tool results. Without an origin, calls can still discuss the fictional shop and use the screen independently.
+The [invite route](app/api/invite-agent/route.ts) creates an opaque browser capability and a separate tool capability, each bound to the same short-lived session. An explicit HTTPS origin enables the three lookup [tools](lib/agent-tools.ts). The session’s booking flag controls both the [prompt](lib/agent-config.ts) and registration of the review and confirmation tools. Without an origin, calls can still discuss the fictional shop and use the screen independently.
 
 | Tool | Server action |
 | --- | --- |

@@ -89,6 +89,7 @@ async function main() {
   delete process.env.AGORA_CUSTOMER_ID;
   delete process.env.AGORA_CUSTOMER_SECRET;
   const originalOrigin = process.env.AGENT_TOOL_SERVER_URL;
+  const originalBooking = process.env.CAL_ALLOW_BOOKING;
   let captured: Agent | null = null;
   let sessionOptions: unknown;
   let starts = 0;
@@ -103,7 +104,12 @@ async function main() {
     };
   } as unknown as typeof Agent.prototype.createSession;
   try {
-    for (const origin of [undefined, 'https://legacy-tools.example.test']) {
+    for (const [origin, canBook] of [
+      [undefined, false],
+      ['https://tools.example.test', false],
+      ['https://tools.example.test', true],
+    ] as const) {
+      process.env.CAL_ALLOW_BOOKING = canBook ? 'true' : '';
       if (origin) process.env.AGENT_TOOL_SERVER_URL = origin;
       else delete process.env.AGENT_TOOL_SERVER_URL;
       const response = await POST(
@@ -125,7 +131,7 @@ async function main() {
       assert.equal(actual.advancedFeatures?.enable_rtm, true);
       assert.equal(actual.advancedFeatures?.enable_tools, !!origin);
       const tools = actual.llm?.tools ?? [];
-      assert.equal(tools.length, origin ? 5 : 0);
+      if (!origin) assert.equal(tools.length, 0);
       assert.equal(result.service.voiceTools, !!origin);
       assert.equal(result.service.rtmUpdates, false);
       if (origin) {
@@ -135,21 +141,28 @@ async function main() {
             'search_vehicle_guidance',
             'list_service_options',
             'find_service_slots',
-            'prepare_service_booking',
-            'confirm_service_booking',
+            ...(canBook ? ['prepare_service_booking', 'confirm_service_booking'] : []),
           ],
         );
+        assert.ok(actual.instructions);
+        assert.match(actual.instructions, /Routine maintenance needs no fault or symptom/);
+        if (!canBook) {
+          assert.match(actual.instructions, /Booking is disabled/);
+          assert.doesNotMatch(actual.instructions, /prepare_service_booking|confirm_service_booking/);
+        }
         for (const t of tools) {
           assert.equal(t.server?.url, origin + '/api/service');
           assert.notEqual(t.server?.headers?.Authorization, 'Bearer ' + result.service.token);
         }
       }
       assert.deepEqual((sessionOptions as { remoteUids: string[] }).remoteUids, ['voice-user']);
-      assert.equal(actual.instructions, getScenarioPrompt(config.id, !!origin));
+      assert.equal(actual.instructions, getScenarioPrompt(config.id, !!origin, canBook));
     }
-    assert.equal(starts, 2);
+    assert.equal(starts, 3);
   } finally {
     Agent.prototype.createSession = originalCreate;
+    if (originalBooking === undefined) delete process.env.CAL_ALLOW_BOOKING;
+    else process.env.CAL_ALLOW_BOOKING = originalBooking;
     if (originalOrigin === undefined) delete process.env.AGENT_TOOL_SERVER_URL;
     else process.env.AGENT_TOOL_SERVER_URL = originalOrigin;
   }
