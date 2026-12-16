@@ -4,7 +4,7 @@
 
 本文仅翻译文档；应用界面使用英语。语音对话使用英语。
 
-描述车辆异常、选择到店时间和等候方式，然后听取维保请求草稿。本演示使用虚构资料，对话结果以口头草稿为准。
+输入年款、品牌、车型和简短症状，也可选择示例车。玻璃水低液位示例提供 Mazda 美国官网手册原文和链接。用语音或点击选择服务与时段，复核日期、时间、时区后明确确认。门店为虚构，启用写入后会创建真实 Cal.com 预约。
 
 **[在线试用 →](https://agora-vehicle-service-demo.vercel.app/?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_live_demo_v1)**
 
@@ -23,9 +23,9 @@
 
 ## 功能
 
-- 描述车辆异常，并提供车型和年份。
-- 讨论希望到店的时间以及是否在店内等候。
-- 修改安排并听取口头维保请求草稿。
+- 输入年款、品牌、车型和简短症状，也可选择示例车。
+- 玻璃水低液位示例提供 Mazda 美国官网手册原文和链接。
+- 用语音或点击选择服务与时段，复核日期、时间、时区后明确确认。
 - **意见反馈：** 通话结束后告诉我们体验如何、你想做什么。如果这不是你的场景，点击开始按钮下方的 **Don't see your use case?**。自托管时，在 `lib/submit-feedback.ts` 中配置提交方式即可收集反馈。
 
 <a id="tech-stack"></a>
@@ -88,18 +88,22 @@ NEXT_AGORA_APP_CERTIFICATE=your_agora_app_certificate
 
 ```bash
 pnpm run doctor
-pnpm run dev
+pnpm run dev --port 3213
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)，选择 **Talk to a service advisor** 并允许使用麦克风。需要时可请助手总结对话，点击挂断按钮（**End session**）结束。
+打开 [http://localhost:3213](http://localhost:3213)，选择 **Talk to a service advisor** 并允许使用麦克风。需要时可请助手总结对话，点击挂断按钮（**End session**）结束。
 
 每次会话满 10 分钟自动结束，点击 Start again 可重新开始。
+
+每个环境的语音和点击入口合计每分钟默认 10 次、每个 UTC 日 100 次，Vercel 还限制每个 IP 每分钟 3 次。已有会话不受影响。共享 Redis 的月度用量预警线为 80%，[独立检查命令及配置](README.md#protect-a-shared-redis-instance)。
 
 <a id="deployment"></a>
 
 <a id="deploy-to-vercel"></a>
 
 ### 部署到 Vercel
+
+单进程本地运行可使用内存。Vercel 和多实例部署请配置服务端 `REDIS_URL` 共享十分钟会话。通过 `pnpm run check:redis` 在本机验证跨进程确认和超时恢复。
 
 [![部署到 Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAgoraIO-Community%2Fagora-vehicle-service-demo&env=NEXT_PUBLIC_AGORA_APP_ID%2CNEXT_AGORA_APP_CERTIFICATE&envDescription=Agora%20App%20ID%20and%20App%20Certificate%20from%20Agora%20Console.%20Enable%20Conversational%20AI%20for%20the%20project.&envLink=https%3A%2F%2Fdocs.agora.io%2Fen%2Fintroduction%2Fconsole-setup&project-name=agora-vehicle-service-demo&repository-name=agora-vehicle-service-demo)
 
@@ -113,24 +117,12 @@ Community 官方演示站通过 GitHub Actions 在验证通过后部署生产环
 
 ## 使用流程
 
-1. 选择 **Talk to a service advisor** 并允许麦克风访问。
-2. 试说 “My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning?”
-3. 接着说 “Make that Thursday afternoon, and I will wait at the shop.”
-4. 请助手复述，检查口头草稿是否采用更新后的要求。
+1. 选择 **Use without voice** 可免凭据试用检索。语音模式需配置 Agora。
+2. My 2023 Mazda CX-5 has a low washer fluid warning.
+3. 将年款改成 2022，检查未匹配时的提示。
+4. 选择检查或保养。结果未明时请联系门店核实，不要重复提交。
 
-### 架构
-
-```mermaid
-flowchart TB
-  Browser[浏览器语音工作区] <-->|RTC 音频| Agent[Agora 语音 AI Agent]
-  Agent -->|RTM 转写和事件| Browser
-  Browser -->|启动和停止请求| Server[Next.js 服务端]
-  Server -->|RTC 和 RTM token| Browser
-  Server -->|启动和停止| Agent
-  Reference[内置场景参考资料] -->|提示词上下文| Server
-```
-
-Next.js 签发浏览器 token，并在启动 Agora Agent 时提供场景指令。对话行为由提示词驱动，未连接实时业务系统。详见 [ARCHITECTURE.md](ARCHITECTURE.md)。
+语音工具需要指向同一部署的 HTTPS 地址 `AGENT_TOOL_SERVER_URL`。RTM 通知需要 `AGORA_CUSTOMER_ID` 和 `AGORA_CUSTOMER_SECRET`。专用 Cal 日历使用 `CAL_API_KEY`、30 分钟检查和 60 分钟保养两个独立事件。周一至周五波士顿时间 9 点至 17 点，仅收姓名、邮箱。默认只读。 [README](README.md#service-configuration) · [Architecture](ARCHITECTURE.md)
 
 <a id="faq-and-limitations"></a>
 
@@ -140,15 +132,15 @@ Next.js 签发浏览器 token，并在启动 Agora Agent 时提供场景指令�
 
 ### 可以尝试什么？
 
-My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning?
+My 2023 Mazda3 rattles over bumps. Can I book a general inspection?
 
 ### 能力范围是什么？
 
-描述车辆异常，并提供车型和年份。 讨论希望到店的时间以及是否在店内等候。 修改安排并听取口头维保请求草稿。
+输入年款、品牌、车型和简短症状，也可选择示例车。玻璃水低液位示例提供 Mazda 美国官网手册原文和链接。用语音或点击选择服务与时段，复核日期、时间、时区后明确确认。门店为虚构，启用写入后会创建真实 Cal.com 预约。
 
 ### 哪些内容不会实际执行？
 
-演示不会预约、维修、安排交通或查验召回。请通过制造商官方渠道查询召回信息。 请使用虚构车辆描述，避免提供 VIN、车牌或联系方式。助手不会诊断故障或报价。
+不提供诊断、报价、拖车和召回查询。请勿提供 VIN 和车牌。预约联系方式优先在页面填写。
 
 ### 为什么无法启动语音会话？
 
@@ -162,7 +154,7 @@ My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning?
 
 ### 如何让演示更贴近真实业务？
 
-通过 [RAG](https://docs.agora.io/en/ai/build/custom-model-integration/custom-llm)、[工具调用](https://docs.agora.io/en/ai/build/tools/custom-tools)或 [MCP](https://docs.agora.io/en/ai/build/tools/mcp-tools) 连接自己的知识库和业务服务。 添加工具时，在 [Agent 配置](app/api/invite-agent/route.ts)中将 `advancedFeatures.enable_tools` 设为 `true`。
+在 `lib/vehicle-guidance.ts` 补充核验过的来源，并在 `lib/scenario-knowledge.ts` 调整门店目录。
 
 ### 如何适配自己的场景？
 

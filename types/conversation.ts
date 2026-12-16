@@ -1,3 +1,4 @@
+import type { BrowserSession } from './service';
 import type { ReactNode } from 'react';
 import type { AgentSignalSnapshot } from '@/lib/agent-signal';
 import type { InspectionSnapshot } from '@/lib/inspection';
@@ -23,6 +24,7 @@ export interface StopConversationRequest {
 
 export interface AgentResponse {
   agent_uid: string;
+  service?: BrowserSession;
   agent_id: string;
   create_ts: number;
   state: string;

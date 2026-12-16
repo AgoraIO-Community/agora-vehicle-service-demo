@@ -4,30 +4,12 @@ export type { ScenarioPresentation } from '@/types/presentation';
 export const presentation: ScenarioPresentation = {
   "id": "vehicle-service",
   "name": "Auto Service Advisor",
-  "purpose": "Describe a vehicle issue and prepare a service visit request.",
-  "summary": "Describe a vehicle issue and prepare a service visit request.",
-  "featuresHeading": "In this conversation",
-  "features": [
-    {
-      "icon": "car",
-      "title": "Vehicle concerns"
-    },
-    {
-      "icon": "clock",
-      "title": "Drop-off preferences"
-    },
-    {
-      "icon": "clipboardList",
-      "title": "Service request recap"
-    }
-  ],
-  "builtWith": [
-    "Agora Conversational AI",
-    "Agents SDK",
-    "Next.js"
-  ],
+  "purpose": "Check your owner’s manual or schedule a service visit.",
+  "headline": "How can we",
+  "headlineAccent": "help today?",
+  "summary": "Ask about your car, check the owner’s manual or schedule a service visit.",
   "startLabel": "Talk to a service advisor",
-  "boundaryShort": "Voice practice with fictional data. Your result is a spoken draft.",
+  "boundaryShort": "Fictional shop. Calendar bookings are real when enabled.",
   "outcomes": [
     {
       "id": "helpful",
@@ -40,7 +22,7 @@ export const presentation: ScenarioPresentation = {
   ],
   "developer": {
     "runCommand": "pnpm install --frozen-lockfile\npnpm run doctor\npnpm run dev",
-    "assistantPrompt": "Help me run the local Auto Service Advisor demo from this repository. Read README.md and RECIPE.md. Use Node.js 24 and pnpm 9.15.9. Help me configure my own Agora project in .env.local, keeping the App Certificate server-side. Run the documented local verification. For the voice check, try this request and then correct one detail: My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning? Report which checks ran.",
+    "assistantPrompt": "Help me run the local Auto Service Advisor demo from this repository. Read README.md and RECIPE.md. Use Node.js 24 and pnpm 9.15.9. Help me configure my own Agora project in .env.local, keeping the App Certificate server-side. Run the documented local verification. For the voice check, try this request and then correct one detail: My 2023 Mazda CX-5 has a low washer fluid warning. What does the manual say? Report which checks ran.",
     "docsUrl": "https://docs.agora.io/en/ai/build/build-server-client",
     "sdkUrl": "https://github.com/AgoraIO/agora-agents-ts",
     "consoleUrl": "https://console.agora.io/",
@@ -60,7 +42,7 @@ export const presentation: ScenarioPresentation = {
       }
     ],
     "createCommand": "npx agora-vehicle-service-demo@latest my-app\ncd my-app",
-    "testRequest": "My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning?"
+    "testRequest": "My 2023 Mazda CX-5 has a low washer fluid warning. What does the manual say?"
   }
 };
 

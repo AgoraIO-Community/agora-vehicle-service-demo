@@ -13,6 +13,9 @@ import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
 import { getScenarioConfig, getScenarioPrompt } from '@/lib/agent-config';
+import { needsSharedStore } from '@/lib/service-store';
+import { createCall, closeCall } from '@/lib/service-session';
+import { limitSessionStart } from '@/lib/session-limits';
 import { getScenarioTools } from '@/lib/agent-tools';
 
 function requireEnv(name: string): string {
@@ -22,6 +25,7 @@ function requireEnv(name: string): string {
 }
 
 export async function POST(request: NextRequest) {
+  let call: Awaited<ReturnType<typeof createCall>> | undefined;
   try {
     // --- 1. Parse request ---
 
@@ -40,12 +44,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const blocked = await limitSessionStart(request);
+    if (blocked) return blocked;
+
     // --- 2. Build and start the agent ---
 
     // AgoraClient authenticates API calls to the Agora Conversational AI service.
     // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
     const scenario = getScenarioConfig();
-    const scenarioTools = getScenarioTools();
+    const toolOrigin = process.env.AGENT_TOOL_SERVER_URL?.trim();
+    if (!needsSharedStore()) {
+      call = await createCall(channel_name, !!toolOrigin);
+    }
+    const canBook = call?.view.canBook === true;
+    const scenarioTools = getScenarioTools(call?.voiceToken, toolOrigin, canBook);
 
     // RTM identities span channels under one App ID. Browser UIDs are below 10,000,000.
     let agentUid: string;
@@ -70,7 +82,7 @@ export async function POST(request: NextRequest) {
     // Omit vendor API keys for supported models — AgentKit infers reseller presets on start (see Agora Console / billing).
     const agent = new Agent({
       client,
-      instructions: getScenarioPrompt(scenario.id),
+      instructions: getScenarioPrompt(scenario.id, scenarioTools.length > 0, canBook),
       greeting: scenario.greeting,
       failureMessage: 'Please wait a moment.',
       maxHistory: 50,
@@ -94,8 +106,7 @@ export async function POST(request: NextRequest) {
         },
       },
       // RTM is required for transcript events in the browser client.
-      // This first version never enables business tools.
-      advancedFeatures: { enable_rtm: true, enable_tools: false },
+      advancedFeatures: { enable_rtm: true, enable_tools: scenarioTools.length > 0 },
       // Required for browser RTM events:
       // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
       // - enable_error_message emits AGENT_ERROR payloads
@@ -129,7 +140,7 @@ export async function POST(request: NextRequest) {
           tools: scenarioTools.length > 0 ? scenarioTools : undefined,
           params: {
             max_tokens: 1024,
-            temperature: 0.7,
+            temperature: scenarioTools.length > 0 ? 0 : 0.7,
             top_p: 0.95,
           },
         }),
@@ -176,19 +187,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       agent_id: agentId,
       agent_uid: agentUid,
+      service: call?.browser,
       create_ts: Math.floor(Date.now() / 1000),
       state: 'RUNNING',
     } as AgentResponse);
-  } catch (error) {
-    console.error('Error starting conversation:', error);
-    return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : 'Failed to start conversation',
-      },
-      { status: 500 },
-    );
+  } catch {
+    if (call) await closeCall(call).catch(() => {});
+    // SDK errors can contain the tool bearer. Keep the response and logs generic.
+    return NextResponse.json({ error: 'Failed to start conversation' }, { status: 500 });
   }
 }

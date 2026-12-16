@@ -15,19 +15,19 @@ const questions = [
   },
   {
     "question": "How do I start?",
-    "answer": "Choose Talk to a service advisor and allow microphone access. Speak in English."
+    "answer": "Choose Talk to a service advisor and allow microphone access. Speak in English or choose Use without voice."
   },
   {
     "question": "What should I say?",
-    "answer": "My 2021 hatchback rattles over bumps. Can I drop it off Tuesday morning?"
+    "answer": "My 2023 Mazda CX-5 has a low washer fluid warning. What does the manual say?"
   },
   {
     "question": "Can I correct a detail?",
-    "answer": "Yes. For example, say: Make that Thursday afternoon, and I will wait at the shop. The assistant will update the spoken draft."
+    "answer": "Yes. Change the car, service or opening before confirming. Review the new details before booking."
   },
   {
     "question": "What happens to my request?",
-    "answer": "This is a fictional exercise. The assistant gives a verbal recap for this conversation."
+    "answer": "The shop is fictional. Confirming can create a real Cal.com appointment when enabled. If the result is unresolved, check with the shop before trying again."
   }
 ];
 
