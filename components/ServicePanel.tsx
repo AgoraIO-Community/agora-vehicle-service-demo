@@ -222,12 +222,12 @@ export function ServicePanel({
       if (
         requested &&
         !v.intake &&
-        action === 'search_vehicle_guidance' &&
+        action === 'searchVehicleGuidance' &&
         !data.message &&
         ['matched', 'unsupported', 'unavailable'].includes(data.view.status)
       ) {
         data = await serviceRequest(
-          { action: 'find_service_slots', service: requested.id, date: '', revision: data.view.revision },
+          { action: 'findServiceSlots', service: requested.id, date: '', revision: data.view.revision },
           session,
         );
         if (!apply(data)) return;
@@ -280,8 +280,8 @@ export function ServicePanel({
   const source = v?.guidance?.source;
   const busy = pending || v?.status === 'searching';
   const prepare = (slotId: string, name = '', email = '') =>
-    act('prepare_service_booking', { slotId, name, email });
-  const find = (service: string, date = v?.date ?? '') => act('find_service_slots', { service, date });
+    act('prepareServiceBooking', { slotId, name, email });
+  const find = (service: string, date = v?.date ?? '') => act('findServiceSlots', { service, date });
   return (
     <section className="service-panel" aria-label={SCENARIO_KNOWLEDGE.business}>
       <div className="service-heading">
@@ -322,7 +322,7 @@ export function ServicePanel({
             <VehicleForm
               initial={v.intake}
               requested={!v.intake ? requested : undefined}
-              submit={(input) => act('search_vehicle_guidance', input)}
+              submit={(input) => act('searchVehicleGuidance', input)}
             />
           ) : (
             <>
@@ -430,7 +430,7 @@ export function ServicePanel({
                       <div className="service-actions">
                         <Button
                           onClick={() =>
-                            act('confirm_service_booking', { reviewId: v.review!.id, decision: 'confirm' })
+                            act('confirmServiceBooking', { reviewId: v.review!.id, decision: 'confirm' })
                           }
                         >
                           Confirm booking
@@ -438,7 +438,7 @@ export function ServicePanel({
                         <Button
                           variant="outline"
                           onClick={() =>
-                            act('confirm_service_booking', { reviewId: v.review!.id, decision: 'change' })
+                            act('confirmServiceBooking', { reviewId: v.review!.id, decision: 'change' })
                           }
                         >
                           Change selection

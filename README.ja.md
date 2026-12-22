@@ -33,7 +33,7 @@
 ## 技術構成
 
 - **フロントエンド：**  Next.js、React、TypeScript。
-- **音声 AI：**  Agora Conversational AI、Agents SDK、RTC、RTM。
+- **音声 AI：**  Agora Conversational AI v3（`agora-agents` 3.x）、RTC、RTM。v2 版は [`v2` ブランチ](https://github.com/AgoraIO-Community/agora-vehicle-service-demo/tree/v2)にあります。
 - **モデル：**  Deepgram STT、OpenAI LLM、MiniMax TTS。
 
 <a id="quick-start"></a>

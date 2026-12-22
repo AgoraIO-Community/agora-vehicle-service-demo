@@ -12,15 +12,15 @@ import { sendCommittedSelection } from '../lib/service-client';
 import { mockService } from './mock-service';
 
 const input = { ...vehicles[0], symptom: 'Low washer fluid warning' };
-const search = { action: 'search_vehicle_guidance', ...input };
-const find = { action: 'find_service_slots', service: 'inspection', date: '' };
+const search = { action: 'searchVehicleGuidance', ...input };
+const find = { action: 'findServiceSlots', service: 'inspection', date: '' };
 const prepare = (slotId: string) => ({
-  action: 'prepare_service_booking',
+  action: 'prepareServiceBooking',
   slotId,
   name: 'Demo Driver',
   email: 'demo@example.test',
 });
-const confirm = (reviewId: string) => ({ action: 'confirm_service_booking', reviewId, decision: 'confirm' });
+const confirm = (reviewId: string) => ({ action: 'confirmServiceBooking', reviewId, decision: 'confirm' });
 
 const request = (token: string, body: object) =>
   POST(
@@ -68,9 +68,9 @@ async function main() {
   const joins = new Map<string, string>();
   globalThis.fetch = async (_url, init) => {
     const body = String(init?.body);
-    const { channel } = JSON.parse(body).properties;
+    const { channel } = JSON.parse(body).transport;
     joins.set(channel, body);
-    return Response.json({ agent_id: 'mock-' + channel, state: 'RUNNING' });
+    return Response.json({ agent_session_id: 'mock-' + channel, status: 'running' }, { status: 201 });
   };
   const start = async (channel: string) => {
     const response = await invite(
@@ -81,8 +81,9 @@ async function main() {
     );
     assert.equal(response.status, 200);
     const { service: session, agent_uid: agentUid } = await response.json();
-    const { agent_rtc_uid, llm } = JSON.parse(joins.get(channel)!).properties;
-    assert.equal(agentUid, agent_rtc_uid);
+    const sent = JSON.parse(joins.get(channel)!);
+    const llm = sent.agent.pipeline.llm;
+    assert.equal(agentUid, sent.transport.uid);
     assert.equal(llm.tools.length, 5);
     const voice = llm.tools[0].server.headers.Authorization.slice(7);
     assert.ok(voice && voice !== session.token);
@@ -99,8 +100,8 @@ async function main() {
   for (const t of tools) {
     assert.equal(t.server.url, 'https://tools.example.test/api/service');
     assert.equal(t.server.method, 'POST');
-    assert.equal(t.server.body.action, t.function.name);
-    for (const key of t.function.parameters.required)
+    assert.equal(t.server.body.action, t.name);
+    for (const key of t.parameters.required)
       assert.equal(t.server.body[key], '{{args.' + key + '}}');
   }
   assert.equal((await request('forged', search)).status, 401);
@@ -111,7 +112,7 @@ async function main() {
       await request(session.token, { revision: (await findCall(session.token))!.view.revision, ...fields })
     ).json();
   assert.equal((await tool(search)).status, 'matched');
-  assert.equal((await tool({ action: 'list_service_options' })).services.length, 2);
+  assert.equal((await tool({ action: 'listServiceOptions' })).services.length, 2);
   const choices = await tool(find);
   assert.equal(choices.slots.length, 3);
   assert.ok(traffic.events.length >= 3);
@@ -172,7 +173,7 @@ async function main() {
   const first = await click(prepare(a.id));
   assert.equal(first.view.status, 'review');
   assert.doesNotMatch(first.agentMessage, /demo@example/);
-  assert.doesNotMatch(JSON.stringify(await tool({ action: 'list_service_options' })), /demo@example/);
+  assert.doesNotMatch(JSON.stringify(await tool({ action: 'listServiceOptions' })), /demo@example/);
   const corrected = await tool(prepare(b.id));
   assert.equal(corrected.review.slot.id, b.id);
   assert.notEqual(corrected.review.id, first.view.review.id);
@@ -329,7 +330,7 @@ async function main() {
   }
   traffic.recovery = 'normal';
   traffic.saved.at(-1)!.status = 'pending';
-  await applyAction(lost, { action: 'list_service_options' });
+  await applyAction(lost, { action: 'listServiceOptions' });
   assert.equal(lost.view.status, 'pending');
   traffic.saved.at(-1)!.status = 'accepted';
   await applyAction(lost, { action: 'check_booking' });
