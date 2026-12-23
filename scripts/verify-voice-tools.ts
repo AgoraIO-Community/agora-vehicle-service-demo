@@ -72,7 +72,7 @@ async function main() {
   assert.throws(() => getScenarioTools('test', 'http://localhost'));
   assert.throws(() => getScenarioTools('test', 'https://example.test/other'));
   assert.throws(() => getScenarioTools('test', 'https://secret@example.test/'));
-  assert.match(getScenarioPrompt(), /confirm_service_booking/);
+  assert.match(getScenarioPrompt(), /confirmServiceBooking/);
   const landing = fs.readFileSync('components/LandingPage.tsx', 'utf8');
   assert.doesNotMatch(
     landing,
@@ -128,8 +128,6 @@ async function main() {
       assert.equal(result.agent_uid, (sessionOptions as { agentUid: string }).agentUid);
       verifyCaption(result.agent_uid);
       const actual = captured as unknown as Agent;
-      assert.equal(actual.advancedFeatures?.enable_rtm, true);
-      assert.equal(actual.advancedFeatures?.enable_tools, !!origin);
       const tools = actual.llm?.tools ?? [];
       if (!origin) assert.equal(tools.length, 0);
       assert.equal(result.service.voiceTools, !!origin);
@@ -138,17 +136,17 @@ async function main() {
         assert.deepEqual(
           tools.map((t) => t.function?.name),
           [
-            'search_vehicle_guidance',
-            'list_service_options',
-            'find_service_slots',
-            ...(canBook ? ['prepare_service_booking', 'confirm_service_booking'] : []),
+            'searchVehicleGuidance',
+            'listServiceOptions',
+            'findServiceSlots',
+            ...(canBook ? ['prepareServiceBooking', 'confirmServiceBooking'] : []),
           ],
         );
         assert.ok(actual.instructions);
         assert.match(actual.instructions, /Routine maintenance needs no fault or symptom/);
         if (!canBook) {
           assert.match(actual.instructions, /Booking is disabled/);
-          assert.doesNotMatch(actual.instructions, /prepare_service_booking|confirm_service_booking/);
+          assert.doesNotMatch(actual.instructions, /prepareServiceBooking|confirmServiceBooking/);
         }
         for (const t of tools) {
           assert.equal(t.server?.url, origin + '/api/service');

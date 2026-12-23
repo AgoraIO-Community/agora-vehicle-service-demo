@@ -32,7 +32,7 @@ export function getScenarioTools(
   const string = { type: 'string' };
   const lookups = [
     tool(
-      'search_vehicle_guidance',
+      'searchVehicleGuidance',
       'Required first step for every vehicle or service request. Record the vehicle and reason for the visit, including preventive service. Only cite an exact US manual match.',
       {
         year: { ...string, pattern: '^(19|20)[0-9]{2}$' },
@@ -46,14 +46,14 @@ export function getScenarioTools(
       },
     ),
     tool(
-      'list_service_options',
+      'listServiceOptions',
       canBook
         ? 'Read the shop catalog and current state. For unresolved or pending bookings, check the original provider result without resubmitting.'
         : 'Read the catalog and current state. This call only supports checking availability.',
       {},
     ),
     tool(
-      'find_service_slots',
+      'findServiceSlots',
       canBook
         ? 'Check Cal for the chosen service. This replaces the previous offer and review.'
         : 'Read-only availability. State up to two openings, say booking is disabled, then stop.',
@@ -70,7 +70,7 @@ export function getScenarioTools(
   return [
     ...lookups,
     tool(
-      'prepare_service_booking',
+      'prepareServiceBooking',
       'Required before asking to confirm. Select a current slot by ID. Send empty name and email until supplied. With both fields, recheck availability and return a new review. Never books.',
       {
         slotId: string,
@@ -79,7 +79,7 @@ export function getScenarioTools(
       },
     ),
     tool(
-      'confirm_service_booking',
+      'confirmServiceBooking',
       'Answer the exact current review after read-back. Only confirm on a new explicit unconditional authorization. A correction, refusal or uncertain answer never authorizes a write.',
       {
         reviewId: string,

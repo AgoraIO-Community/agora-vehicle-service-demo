@@ -8,11 +8,11 @@ The [invite route](app/api/invite-agent/route.ts) creates an opaque browser capa
 
 | Tool | Server action |
 | --- | --- |
-| search_vehicle_guidance | Replace intake, discard previous choices and look up one matching manual |
-| list_service_options | Read the catalog, hours and current state |
-| find_service_slots | Map one catalog service to its event and replace the time offer |
-| prepare_service_booking | Select an offered ID, request contact if missing and recheck the opening before review |
-| confirm_service_booking | Handle a decision about the current review, consuming it before any POST |
+| searchVehicleGuidance | Replace intake, discard previous choices and look up one matching manual |
+| listServiceOptions | Read the catalog, hours and current state |
+| findServiceSlots | Map one catalog service to its event and replace the time offer |
+| prepareServiceBooking | Select an offered ID, request contact if missing and recheck the opening before review |
+| confirmServiceBooking | Handle a decision about the current review, consuming it before any POST |
 
 The [route](app/api/service/route.ts) identifies the audience from the token. [RTM notifications](lib/service-events.ts) carry only the public session ID and revision. The browser reads the private snapshot on entry, a validated RTM notification, reconnect, return to the tab, a completed turn, explicit refresh or offer expiry. When RTM REST notifications are unavailable, entering speaking or listening also triggers a read. Nearby events share one request. Stale responses cannot replace newer revisions. There is no periodic snapshot request. Committed clicks use [sendText](lib/service-client.ts) with APPEND priority to update model context. A sync failure warns the caller. Transcripts never trigger writes.
 
@@ -34,7 +34,7 @@ The [monthly usage check](scripts/redis-usage.mjs) uses the provider's `total_mo
 
 The server atomically consumes the review and records a pending operation before issuing one POST. Cal receives the event ID, start, attendee and an opaque request ID in metadata. It does not receive the vehicle, symptom or transcript. Only an accepted result with matching event, attendee email, time, duration and a valid reference is confirmed. Pending approval, rejection and unknown outcomes are separate states. A timeout, 5xx, malformed or mismatched success locks further submission for the session. A browser network failure can refresh the original state without replaying the write.
 
-**Check status** and the voice tool `list_service_options` can reconcile a pending or uncertain request. While unresolved, the session retains the review, email and submission time. After a lost worker response a submitting request becomes eligible for a check after ten seconds. A bounded read checks upcoming and unconfirmed appointments for the original attendee, event and time, then verifies one matching metadata ID via a detail GET. A mismatch, missing result or incomplete lookup cannot authorize another POST. The application does not expose general appointment history. Regular snapshot reads do not contact Cal.
+**Check status** and the voice tool `listServiceOptions` can reconcile a pending or uncertain request. While unresolved, the session retains the review, email and submission time. After a lost worker response a submitting request becomes eligible for a check after ten seconds. A bounded read checks upcoming and unconfirmed appointments for the original attendee, event and time, then verifies one matching metadata ID via a detail GET. A mismatch, missing result or incomplete lookup cannot authorize another POST. The application does not expose general appointment history. Regular snapshot reads do not contact Cal.
 
 Replay protection covers one review within a live session. Session expiry, reload, key loss or independent sessions do not guarantee exactly-once creation. Keep writes disabled until access controls, event settings and Cal recovery have been tested with authorization. If a request remains unresolved, check with the calendar operator. Redis TTL bounds active state. Review retention and backup settings of the selected Redis provider separately.
 

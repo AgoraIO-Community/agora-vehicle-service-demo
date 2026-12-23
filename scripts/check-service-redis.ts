@@ -86,7 +86,7 @@ async function main() {
     assert.ok(ttl > 0 && ttl <= 600000);
     const snap = { action: 'snapshot' };
     assert.equal((await peer(token, snap)).code, 200);
-    assert.equal((await peer(call.voiceToken, { action: 'list_service_options' })).code, 200);
+    assert.equal((await peer(call.voiceToken, { action: 'listServiceOptions' })).code, 200);
     assert.equal((await peer(id + '.' + id, snap)).code, 401);
     process.env.VERCEL_ENV = 'production';
     assert.equal(await findCall(token), undefined);
@@ -98,16 +98,16 @@ async function main() {
     );
     const voice = (body: Input['body']) => request({ token: call.voiceToken, body });
     await voice({
-      action: 'search_vehicle_guidance',
+      action: 'searchVehicleGuidance',
       year: '2023',
       make: 'Mazda',
       model: 'CX-5',
       symptom: 'Rattle over bumps',
     });
-    const slots = (await voice({ action: 'find_service_slots', service: 'maintenance', date: '' })).view
+    const slots = (await voice({ action: 'findServiceSlots', service: 'maintenance', date: '' })).view
       .slots!;
     const select = (index: number) => ({
-      action: 'prepare_service_booking',
+      action: 'prepareServiceBooking',
       slotId: slots[index].id,
       name: 'Test Driver',
       email: 'test@example.test',
@@ -115,7 +115,7 @@ async function main() {
     const a = (await peer(call.voiceToken, select(0))).view.review!;
     const current = (await voice(select(1))).view;
     const confirm = (reviewId: string) => ({
-      action: 'confirm_service_booking',
+      action: 'confirmServiceBooking',
       reviewId,
       decision: 'confirm',
     });
@@ -145,13 +145,13 @@ async function main() {
     const lost = await createCall('lost-response', true);
     const run = (body: Input['body']) => request({ token: lost.voiceToken, body });
     await run({
-      action: 'search_vehicle_guidance',
+      action: 'searchVehicleGuidance',
       year: '2023',
       make: 'Mazda',
       model: 'CX-5',
       symptom: 'Rattle',
     });
-    const offered = (await run({ action: 'find_service_slots', service: 'inspection', date: '' })).view
+    const offered = (await run({ action: 'findServiceSlots', service: 'inspection', date: '' })).view
       .slots!;
     const review = (await run({ ...select(0), slotId: offered[0].id })).view.review!;
     traffic.outcome = 'timeout';
@@ -159,7 +159,7 @@ async function main() {
     assert.equal((await run(confirm(review.id))).view.status, 'outcome_unknown');
     // The test workers share one simulated provider receipt via IPC, independently of session storage.
     worker.send({ receipt: traffic.saved.at(-1) });
-    const check = await peer(lost.voiceToken, { action: 'list_service_options' });
+    const check = await peer(lost.voiceToken, { action: 'listServiceOptions' });
     assert.equal(check.view.status, 'booked');
     assert.equal(check.writes, replay.writes);
     assert.equal((await run(confirm(review.id))).view.status, 'booked');

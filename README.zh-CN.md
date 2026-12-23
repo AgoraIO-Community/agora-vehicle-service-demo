@@ -33,7 +33,7 @@
 ## 技术栈
 
 - **前端：**  Next.js、React、TypeScript。
-- **语音 AI：**  Agora Conversational AI、Agents SDK、RTC、RTM。
+- **语音 AI：**  Agora Conversational AI v3（`agora-agents` 3.x）、RTC、RTM。v2 版本保留在 [`v2` 分支](https://github.com/AgoraIO-Community/agora-vehicle-service-demo/tree/v2)。
 - **模型：**  Deepgram STT、OpenAI LLM、MiniMax TTS。
 
 <a id="quick-start"></a>

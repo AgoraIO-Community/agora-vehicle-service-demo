@@ -29,7 +29,7 @@ Describe a vehicle issue by voice or click. Check a cited US owner’s manual or
 ## Tech Stack
 
 - **Frontend:** Next.js, React, TypeScript.
-- **Voice AI:** Agora Conversational AI, Agents SDK, RTC and RTM.
+- **Voice AI:** Agora Conversational AI v3 (`agora-agents` 3.x, Platform API `https://agents.api.agora.io`), RTC and RTM. The v2 implementation is kept on the [`v2` branch](https://github.com/AgoraIO-Community/agora-vehicle-service-demo/tree/v2).
 - **Models:** Deepgram STT, OpenAI LLM, MiniMax TTS.
 
 <a id="quick-start"></a>

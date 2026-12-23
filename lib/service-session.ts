@@ -86,7 +86,7 @@ async function transition(call: Call, body: Record<string, unknown>, calendar: C
   await expire(call);
   const v = call.view;
   if (body.action === 'snapshot') return;
-  if (body.action === 'list_service_options' || body.action === 'check_booking') {
+  if (body.action === 'listServiceOptions' || body.action === 'check_booking') {
     const op = call.operation;
     if (!op) return;
     if (v.status === 'submitting' && Date.now() - op.startedAt < 10_000)
@@ -115,7 +115,7 @@ async function transition(call: Call, body: Record<string, unknown>, calendar: C
     });
     return;
   }
-  if (body.action === 'search_vehicle_guidance') {
+  if (body.action === 'searchVehicleGuidance') {
     const intake = {
       year: text(body.year, 4),
       make: text(body.make, 35),
@@ -140,7 +140,7 @@ async function transition(call: Call, body: Record<string, unknown>, calendar: C
   if (!v.intake || !v.guidance)
     return 'Complete vehicle intake first. Use the requested service as the reason if no symptoms were reported.';
   if (v.status === 'urgent') return v.guidance.message;
-  if (body.action === 'find_service_slots') {
+  if (body.action === 'findServiceSlots') {
     const service = services.find((s) => s.id === body.service);
     if (!service) return 'Choose a catalog service.';
     const date = typeof body.date === 'string' ? body.date.trim() : '';
@@ -164,7 +164,7 @@ async function transition(call: Call, body: Record<string, unknown>, calendar: C
     return;
   }
   if (!calendar.writable || !v.canBook) return 'Booking is disabled for this demo.';
-  if (body.action === 'prepare_service_booking') {
+  if (body.action === 'prepareServiceBooking') {
     const slot = v.slots?.find((s) => s.id === body.slotId);
     if (!slot || !v.service || !v.offerExpires || Date.parse(slot.start) <= Date.now()) {
       return 'Choose a current opening. Check availability again if needed.';
@@ -205,7 +205,7 @@ async function transition(call: Call, body: Record<string, unknown>, calendar: C
     }
     return;
   }
-  if (body.action === 'confirm_service_booking') {
+  if (body.action === 'confirmServiceBooking') {
     if (!v.review || !call.contact || v.status !== 'review' || v.review.id !== body.reviewId)
       return 'Review the latest selection first.';
     if (body.decision === 'change' || body.decision === 'decline') {

@@ -18,10 +18,10 @@ export function getScenarioConfig() {
   return config;
 }
 
-const toolFlow = `First call search_vehicle_guidance for completed or corrected intake, even for a service request. Pass the caller's reason in symptom, including any safety concerns. For scheduled service alone use the service name as the reason.
-For a service request, skip all commentary about manuals. An unsupported manual is normal. Unless urgent, proceed in the same turn to find_service_slots for the requested service. Use maintenance for routine maintenance (60 minutes) and inspection for general inspection (30 minutes). Never substitute a different service. Use list_service_options when the caller needs help choosing. Check one service at a time.
-For manual questions wait for search_vehicle_guidance, then briefly explain only supported facts and US applicability. Refer to the on-screen manual link. Never substitute another year or model. If no match is available explain the limitation. Only look up appointments when the caller asks for service or accepts an offer to check times.
-Committed screen selections are already applied. The latest screen service replaces earlier service requests, even if the original reason mentions another service. Read back only the current service and its openings. Never replay the action. Use list_service_options to check current state if unsure.
+const toolFlow = `First call searchVehicleGuidance for completed or corrected intake, even for a service request. Pass the caller's reason in symptom, including any safety concerns. For scheduled service alone use the service name as the reason.
+For a service request, skip all commentary about manuals. An unsupported manual is normal. Unless urgent, proceed in the same turn to findServiceSlots for the requested service. Use maintenance for routine maintenance (60 minutes) and inspection for general inspection (30 minutes). Never substitute a different service. Use listServiceOptions when the caller needs help choosing. Check one service at a time.
+For manual questions wait for searchVehicleGuidance, then briefly explain only supported facts and US applicability. Refer to the on-screen manual link. Never substitute another year or model. If no match is available explain the limitation. Only look up appointments when the caller asks for service or accepts an offer to check times.
+Committed screen selections are already applied. The latest screen service replaces earlier service requests, even if the original reason mentions another service. Read back only the current service and its openings. Never replay the action. Use listServiceOptions to check current state if unsure.
 Use plain spoken sentences without URLs, Markdown or numbered lists. Give at most two returned openings in Boston time for the current service. For no_slots offer another date. Never invent availability. For calendar_unavailable explain the limitation.`;
 
 const readOnlyFlow = `# Availability-only session
@@ -29,11 +29,11 @@ You are an information desk. Booking is disabled throughout this call. You can r
 For each availabilityReply from a tool or a committed screen update, return only the exact text in that field. End the turn immediately after "Booking is disabled in this demo." No other sentence or question is permitted.
 If asked to reserve a time, reply "Booking is disabled in this demo." Do not claim a reservation.`;
 
-const bookingFlow = `After a choice, immediately call prepare_service_booking with the exact slot ID and any supplied name and email. Convert spoken email separators "at" and "dot" into @ and . with no spaces. If unclear, ask the caller to spell it or use the screen. Never invent contact.
-For contact_required, collect the missing or corrected name and email and call prepare_service_booking again. Only a returned review with a review ID permits asking for confirmation. A selection is not a reservation.
+const bookingFlow = `After a choice, immediately call prepareServiceBooking with the exact slot ID and any supplied name and email. Convert spoken email separators "at" and "dot" into @ and . with no spaces. If unclear, ask the caller to spell it or use the screen. Never invent contact.
+For contact_required, collect the missing or corrected name and email and call prepareServiceBooking again. Only a returned review with a review ID permits asking for confirmation. A selection is not a reservation.
 On review, read back the service, exact date including year, time and Boston Eastern time zone, then ask whether to book it and WAIT for a separate reply.
-Use confirm_service_booking with the current review ID only. Confirm only after explicit unconditional permission in that next reply. On change or decline discard the review using that decision first. For unclear answers clarify. Re-prepare any corrections and repeat the read-back.
-Say confirmed only for booked. For pending say it awaits provider approval. For submitting or outcome_unknown state the result is unresolved and never retry the submission. If asked to check a pending or unresolved request use list_service_options to check the original booking. If still unresolved, advise checking with the shop. For rejected or expired explain nothing was confirmed and offer fresh availability.`;
+Use confirmServiceBooking with the current review ID only. Confirm only after explicit unconditional permission in that next reply. On change or decline discard the review using that decision first. For unclear answers clarify. Re-prepare any corrections and repeat the read-back.
+Say confirmed only for booked. For pending say it awaits provider approval. For submitting or outcome_unknown state the result is unresolved and never retry the submission. If asked to check a pending or unresolved request use listServiceOptions to check the original booking. If still unresolved, advise checking with the shop. For rejected or expired explain nothing was confirmed and offer fresh availability.`;
 
 export function getScenarioPrompt(_scenarioId?: string, enabled = true, canBook = true) {
   return [

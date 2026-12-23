@@ -369,22 +369,25 @@ async function verifyRealTokenLifetimes() {
   const agentUids = new Map<string, string>();
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
-    const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).pathname;
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    const path = decodeURIComponent(url.pathname);
+    assert(url.origin === 'https://agents.api.agora.io', 'SDK requests must target the v3 Platform API, got ' + url.origin);
     const authorization = new Headers(init?.headers).get('Authorization');
     assert(typeof authorization === 'string' && authorization.startsWith('agora token='), 'SDK request must use server-only Agora token auth');
-    inspect(path.endsWith('/join') ? 'start-rest' : 'stop-rest', authorization.slice('agora token='.length));
-    if (path.endsWith('/join')) {
-      const body = JSON.parse(String(init?.body)) as { properties: { channel: string; agent_rtc_uid: string; token: string } };
-      const { channel, agent_rtc_uid: uid, token } = body.properties;
+    const start = path.endsWith('/sessions/ephemeral');
+    inspect(start ? 'start-rest' : 'stop-rest', authorization.slice('agora token='.length).replace(/^"(.*)"$/, '$1'));
+    if (start) {
+      const body = JSON.parse(String(init?.body)) as { transport: { channel: string; uid: string; token: string } };
+      const { channel, uid, token } = body.transport;
       const parsed = inspect('agent-rtc-rtm', token);
       assertStrict.match(uid, /^[1-9][0-9]*$/);
       assert(Number(uid) >= 10_000_000 && Number(uid) < 2 ** 31, 'Agent UID must be outside the browser range');
       assertStrict.equal(parsed.services.find(s => s.__uid)?.__uid?.toString(), uid);
       assertStrict.equal(parsed.services.find(s => s.__user_id)?.__user_id?.toString(), uid);
       agentUids.set(channel, uid);
-      return Response.json({ agent_id: 'expiry-regression-agent', state: 'RUNNING' });
+      return Response.json({ agent_session_id: 'expiry-regression-agent', status: 'running' }, { status: 201 });
     }
-    assert(path.endsWith('/leave'), 'Unexpected SDK network request in offline expiry regression: ' + path);
+    assert(path.endsWith('/sessions/expiry-regression-agent:stop'), 'Unexpected SDK network request in offline expiry regression: ' + path);
     return new Response(null, { status: 200 });
   };
   try {
